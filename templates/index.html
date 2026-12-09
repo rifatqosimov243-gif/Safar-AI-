@@ -9,16 +9,16 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg1: #091826;
-      --bg2: #122d44;
-      --card: rgba(23, 52, 77, 0.85);
-      --input-bg: rgba(8, 22, 35, 0.9);
+      --bg1: #07131f;
+      --bg2: #0f2942;
+      --card: rgba(16, 39, 61, 0.82);
+      --input-bg: rgba(7, 19, 31, 0.88);
       --accent: #ff9f43;
       --accent2: #ee5a24;
       --cyan: #48dbfb;
       --text: #f8fafc;
-      --muted: #9fb8ce;
-      --border: rgba(255, 255, 255, 0.12);
+      --muted: #a6bfd4;
+      --border: rgba(255, 255, 255, 0.14);
     }
     * {
       box-sizing: border-box;
@@ -26,11 +26,30 @@
       -webkit-tap-highlight-color: transparent;
     }
     body {
+      position: relative;
       margin: 0;
       padding: 16px 14px 32px;
       min-height: 100vh;
-      background: radial-gradient(circle at top right, #1b4365 0%, var(--bg2) 42%, var(--bg1) 100%);
+      background-color: var(--bg1);
+      background-image:
+        radial-gradient(circle at 82% 14%, rgba(72, 219, 251, 0.16), transparent 36%),
+        radial-gradient(circle at 18% 24%, rgba(255, 159, 67, 0.18), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(238, 90, 36, 0.12), transparent 45%),
+        linear-gradient(165deg, #07131f 0%, #0d2237 52%, #132f4a 100%);
       color: var(--text);
+      overflow-x: hidden;
+    }
+    /* Sharqona gumbaz va ufq silueti (sayohat muhiti) */
+    .travel-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.28;
+    }
+    .content-wrap {
+      position: relative;
+      z-index: 1;
     }
     .badge {
       display: inline-flex;
@@ -38,8 +57,8 @@
       gap: 6px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(72, 219, 251, 0.12);
-      border: 1px solid rgba(72, 219, 251, 0.3);
+      background: rgba(72, 219, 251, 0.14);
+      border: 1px solid rgba(72, 219, 251, 0.35);
       color: var(--cyan);
       font-size: 11px;
       font-weight: 700;
@@ -69,7 +88,7 @@
       gap: 8px;
       padding: 4px;
       border-radius: 14px;
-      background: rgba(8, 22, 35, 0.75);
+      background: rgba(7, 19, 31, 0.78);
       border: 1px solid var(--border);
       margin-bottom: 16px;
     }
@@ -86,17 +105,17 @@
     }
     .lang-btn.active {
       background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #091826;
+      color: #07131f;
       box-shadow: 0 4px 14px rgba(255, 159, 67, 0.35);
     }
     .card {
       background: var(--card);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 18px 16px;
       margin-bottom: 14px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
     }
     .section-title {
       display: flex;
@@ -104,7 +123,7 @@
       justify-content: space-between;
       font-size: 13px;
       font-weight: 700;
-      color: #e2eef8;
+      color: #e6f2fc;
       margin-bottom: 8px;
     }
     select, input {
@@ -144,7 +163,7 @@
       transition: 0.18s ease;
     }
     .chip.selected {
-      background: linear-gradient(135deg, rgba(255, 159, 67, 0.24), rgba(238, 90, 36, 0.2));
+      background: linear-gradient(135deg, rgba(255, 159, 67, 0.25), rgba(238, 90, 36, 0.22));
       border-color: var(--accent);
       color: #ffd166;
       font-weight: 700;
@@ -157,12 +176,12 @@
       border: none;
       border-radius: 15px;
       background: linear-gradient(135deg, #ffb347, var(--accent2));
-      color: #091826;
+      color: #07131f;
       font-size: 16px;
       font-weight: 800;
       letter-spacing: 0.3px;
       cursor: pointer;
-      box-shadow: 0 8px 22px rgba(238, 90, 36, 0.4);
+      box-shadow: 0 8px 22px rgba(238, 90, 36, 0.42);
       transition: transform 0.15s ease, opacity 0.2s ease;
     }
     .submit-btn:active {
@@ -177,8 +196,8 @@
       text-align: center;
       padding: 18px 12px;
       border-radius: 16px;
-      background: rgba(255, 159, 67, 0.1);
-      border: 1px solid rgba(255, 159, 67, 0.3);
+      background: rgba(255, 159, 67, 0.12);
+      border: 1px solid rgba(255, 159, 67, 0.35);
       color: #ffd166;
       font-weight: 700;
       font-size: 14px;
@@ -204,60 +223,74 @@
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="badge">✨ AI TRAVEL TECH • UZBEKISTAN</div>
-    <h1>🧭 SafarAI</h1>
-    <p id="subtitle">O‘zbekiston bo‘ylab aqlli marshrut va byudjet gidi</p>
-  </div>
+  <svg class="travel-backdrop" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="85" cy="110" r="1.5" fill="#ffd166" />
+    <circle cx="310" cy="85" r="2" fill="#48dbfb" />
+    <circle cx="230" cy="160" r="1.2" fill="#ffffff" />
+    <circle cx="350" cy="210" r="1.5" fill="#ffd166" />
+    <path d="M0 690 Q100 660 200 685 T400 675 L400 800 L0 800 Z" fill="#0b1d2e" />
+    <path d="M120 675 Q200 585 280 675 Z" fill="#12324d" />
+    <line x1="120" y1="675" x2="120" y2="620" stroke="#184163" stroke-width="4" />
+    <line x1="280" y1="675" x2="280" y2="620" stroke="#184163" stroke-width="4" />
+    <circle cx="200" cy="580" r="5" fill="#ff9f43" opacity="0.7" />
+  </svg>
 
-  <div class="lang-bar">
-    <button class="lang-btn active" onclick="setLang('uz', this)">🇺🇿 O‘zbek</button>
-    <button class="lang-btn" onclick="setLang('en', this)">🇬🇧 English</button>
-    <button class="lang-btn" onclick="setLang('ru', this)">🇷🇺 Русский</button>
-  </div>
-
-  <div class="card">
-    <div class="section-title"><span id="lbl-city">📍 Shaharni tanlang</span></div>
-    <select id="city" onchange="updateMapCity()">
-      <option value="Samarkand">🕌 Samarqand / Samarkand</option>
-      <option value="Bukhara">🏰 Buxoro / Bukhara</option>
-      <option value="Khiva">🏜 Xiva / Khiva</option>
-      <option value="Tashkent">🏙 Toshkent / Tashkent</option>
-      <option value="Zaamin">⛰ Zomin / Zaamin</option>
-      <option value="Shakhrisabz">🏛 Shahrisabz / Shakhrisabz</option>
-    </select>
-
-    <div class="section-title"><span id="lbl-days">⏳ Necha kun?</span></div>
-    <div class="chips chips-4" id="days-group">
-      <div class="chip selected" data-val="1 day" onclick="selectChip('days-group', this)">1 kun</div>
-      <div class="chip" data-val="2 days" onclick="selectChip('days-group', this)">2 kun</div>
-      <div class="chip" data-val="3 days" onclick="selectChip('days-group', this)">3 kun</div>
-      <div class="chip" data-val="5 days" onclick="selectChip('days-group', this)">5 kun</div>
+  <div class="content-wrap">
+    <div class="header">
+      <div class="badge">✨ AI TRAVEL TECH • UZBEKISTAN</div>
+      <h1>🧭 SafarAI</h1>
+      <p id="subtitle">O‘zbekiston bo‘ylab aqlli marshrut va byudjet gidi</p>
     </div>
 
-    <div class="section-title"><span id="lbl-budget">💰 Taxminiy byudjet</span></div>
-    <div class="chips chips-4" id="preset-budget">
-      <div class="chip" onclick="setPresetBudget('500 000 so\'m', this)">500k</div>
-      <div class="chip" onclick="setPresetBudget('1 500 000 so\'m', this)">1.5M</div>
-      <div class="chip" onclick="setPresetBudget('3 000 000 so\'m', this)">3M</div>
-      <div class="chip" onclick="setPresetBudget('$150', this)">$150</div>
-    </div>
-    <input type="text" id="budget" placeholder="Masalan: 1 500 000 so'm yoki $150" />
-
-    <div class="section-title"><span id="lbl-comp">👥 Kim bilan sayohat qilasiz?</span></div>
-    <div class="chips" id="comp-group">
-      <div class="chip selected" data-val="Solo" onclick="selectChip('comp-group', this)" id="c-solo">🧍 Yolg‘iz</div>
-      <div class="chip" data-val="Family" onclick="selectChip('comp-group', this)" id="c-fam">👨‍👩‍👧‍👦 Oila</div>
-      <div class="chip" data-val="Friends" onclick="selectChip('comp-group', this)" id="c-fr">👯‍♂️ Do‘stlar</div>
-      <div class="chip" data-val="Couple" onclick="selectChip('comp-group', this)" id="c-cp">💑 Juftlik</div>
+    <div class="lang-bar">
+      <button class="lang-btn active" onclick="setLang('uz', this)">🇺🇿 O‘zbek</button>
+      <button class="lang-btn" onclick="setLang('en', this)">🇬🇧 English</button>
+      <button class="lang-btn" onclick="setLang('ru', this)">🇷🇺 Русский</button>
     </div>
 
-    <button class="submit-btn" id="btn-go" onclick="generatePlan()">✨ AI Marshrut tuzish</button>
+    <div class="card">
+      <div class="section-title"><span id="lbl-city">📍 Shaharni tanlang</span></div>
+      <select id="city" onchange="updateMapCity()">
+        <option value="Samarkand">🕌 Samarqand / Samarkand</option>
+        <option value="Bukhara">🏰 Buxoro / Bukhara</option>
+        <option value="Khiva">🏜 Xiva / Khiva</option>
+        <option value="Tashkent">🏙 Toshkent / Tashkent</option>
+        <option value="Zaamin">⛰ Zomin / Zaamin</option>
+        <option value="Shakhrisabz">🏛 Shahrisabz / Shakhrisabz</option>
+      </select>
+
+      <div class="section-title"><span id="lbl-days">⏳ Necha kun?</span></div>
+      <div class="chips chips-4" id="days-group">
+        <div class="chip selected" data-val="1 day" onclick="selectChip('days-group', this)">1 kun</div>
+        <div class="chip" data-val="2 days" onclick="selectChip('days-group', this)">2 kun</div>
+        <div class="chip" data-val="3 days" onclick="selectChip('days-group', this)">3 kun</div>
+        <div class="chip" data-val="5 days" onclick="selectChip('days-group', this)">5 kun</div>
+      </div>
+
+      <div class="section-title"><span id="lbl-budget">💰 Taxminiy byudjet</span></div>
+      <div class="chips chips-4" id="preset-budget">
+        <div class="chip" onclick="setPresetBudget('500 000 so\'m', this)">500k</div>
+        <div class="chip" onclick="setPresetBudget('1 500 000 so\'m', this)">1.5M</div>
+        <div class="chip" onclick="setPresetBudget('3 000 000 so\'m', this)">3M</div>
+        <div class="chip" onclick="setPresetBudget('$150', this)">$150</div>
+      </div>
+      <input type="text" id="budget" placeholder="Masalan: 1 500 000 so'm yoki $150" />
+
+      <div class="section-title"><span id="lbl-comp">👥 Kim bilan sayohat qilasiz?</span></div>
+      <div class="chips" id="comp-group">
+        <div class="chip selected" data-val="Solo" onclick="selectChip('comp-group', this)" id="c-solo">🧍 Yolg‘iz</div>
+        <div class="chip" data-val="Family" onclick="selectChip('comp-group', this)" id="c-fam">👨‍👩‍👧‍👦 Oila</div>
+        <div class="chip" data-val="Friends" onclick="selectChip('comp-group', this)" id="c-fr">👯‍♂️ Do‘stlar</div>
+        <div class="chip" data-val="Couple" onclick="selectChip('comp-group', this)" id="c-cp">💑 Juftlik</div>
+      </div>
+
+      <button class="submit-btn" id="btn-go" onclick="generatePlan()">✨ AI Marshrut tuzish</button>
+    </div>
+
+    <div class="loader" id="loader">⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)</div>
+    <div id="map"></div>
+    <div class="card result-box" id="result"></div>
   </div>
-
-  <div class="loader" id="loader">⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)</div>
-  <div id="map"></div>
-  <div class="card result-box" id="result"></div>
 
   <script>
     const tg = window.Telegram.WebApp;
