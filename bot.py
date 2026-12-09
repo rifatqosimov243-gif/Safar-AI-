@@ -336,5 +336,10 @@ def handle_custom_text(message):
 if __name__ == "__main__":
     threading.Thread(target=run_web, daemon=True).start()
     print("Bot va Mini App ishga tushdi...")
-    bot.infinity_polling(skip_pending=True)
-    
+    while True:
+        try:
+            bot.infinity_polling(skip_pending=True, timeout=20, long_polling_timeout=15)
+        except Exception as e:
+            print(f"Polling qayta ishga tushmoqda: {e}")
+            time.sleep(3)
+            
