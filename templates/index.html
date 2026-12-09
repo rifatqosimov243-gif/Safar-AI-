@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SafarAI — Smart Travel Planner</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f2537;
+      --card: #16324a;
+      --accent: #f4a261;
+      --accent2: #d96b43;
+      --text: #f8f9fa;
+      --muted: #a9bfd1;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+    .header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .lang-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .lang-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #0f2537;
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    select, input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0b1c2b;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1c2b;
+      color: var(--text);
+      text-align: center;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .chip.selected {
+      background: rgba(244, 162, 97, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #0f2537;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .result-box {
+      display: none;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .loader {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+      color: var(--accent);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🧭 SafarAI</h1>
+    <p id="subtitle">O‘zbekiston bo‘ylab shaxsiy AI sayohat gidingiz</p>
+  </div>
+
+  <div class="lang-bar">
+    <button class="lang-btn active" onclick="setLang('uz', this)">🇺🇿 O‘zbek</button>
+    <button class="lang-btn" onclick="setLang('en', this)">🇬🇧 English</button>
+    <button class="lang-btn" onclick="setLang('ru', this)">🇷🇺 Русский</button>
+  </div>
+
+  <div class="card">
+    <label id="lbl-city">📍 Shaharni tanlang</label>
+    <select id="city">
+      <option value="Samarkand">🕌 Samarqand / Samarkand</option>
+      <option value="Bukhara">🏰 Buxoro / Bukhara</option>
+      <option value="Khiva">🏜 Xiva / Khiva</option>
+      <option value="Tashkent">🏙 Toshkent / Tashkent</option>
+      <option value="Zaamin">⛰ Zomin / Zaamin</option>
+      <option value="Shakhrisabz">🏛 Shahrisabz / Shakhrisabz</option>
+    </select>
+
+    <label id="lbl-days">⏳ Necha kun?</label>
+    <div class="chips" id="days-group">
+      <div class="chip selected" data-val="1 day" onclick="selectChip('days-group', this)">1</div>
+      <div class="chip" data-val="2 days" onclick="selectChip('days-group', this)">2</div>
+      <div class="chip" data-val="3 days" onclick="selectChip('days-group', this)">3</div>
+      <div class="chip" data-val="5 days" onclick="selectChip('days-group', this)">5</div>
+    </div>
+
+    <label id="lbl-budget">💰 Taxminiy byudjet (so‘m yoki $)</label>
+    <input type="text" id="budget" placeholder="Masalan: 1 500 000 so'm yoki $150" />
+
+    <label id="lbl-comp">👥 Kim bilan sayohat qilasiz?</label>
+    <div class="chips" id="comp-group">
+      <div class="chip selected" data-val="Solo" onclick="selectChip('comp-group', this)" id="c-solo">🧍 Yolg‘iz</div>
+      <div class="chip" data-val="Family" onclick="selectChip('comp-group', this)" id="c-fam">👨‍👩‍👧‍👦 Oila</div>
+      <div class="chip" data-val="Friends" onclick="selectChip('comp-group', this)" id="c-fr">👯‍♂️ Do‘stlar</div>
+      <div class="chip" data-val="Couple" onclick="selectChip('comp-group', this)" id="c-cp">💑 Juftlik</div>
+    </div>
+
+    <button class="submit-btn" id="btn-go" onclick="generatePlan()">✨ AI Marshrut tuzish</button>
+  </div>
+
+  <div class="loader" id="loader">⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)</div>
+  <div class="card result-box" id="result"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    let currentLang = 'uz';
+    const i18n = {
+      uz: {
+        subtitle: "O‘zbekiston bo‘ylab shaxsiy AI sayohat gidingiz",
+        city: "📍 Shaharni tanlang",
+        days: "⏳ Necha kun?",
+        budget: "💰 Taxminiy byudjet (so‘m yoki $)",
+        budgetPh: "Masalan: 1 500 000 so'm yoki $150",
+        comp: "👥 Kim bilan sayohat qilasiz?",
+        solo: "🧍 Yolg‘iz", fam: "👨‍👩‍👧‍👦 Oila", fr: "👯‍♂️ Do‘stlar", cp: "💑 Juftlik",
+        btn: "✨ AI Marshrut tuzish",
+        loading: "⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)",
+        noBudget: "Iltimos, byudjetni kiriting!"
+      },
+      en: {
+        subtitle: "Your personal AI travel guide across Uzbekistan",
+        city: "📍 Choose a destination",
+        days: "⏳ How many days?",
+        budget: "💰 Approximate budget ($ or UZS)",
+        budgetPh: "Example: $150 or 1,500,000 UZS",
+        comp: "👥 Who are you traveling with?",
+        solo: "🧍 Solo", fam: "👨‍👩‍👧‍👦 Family", fr: "👯‍♂️ Friends", cp: "💑 Couple",
+        btn: "✨ Build AI Itinerary",
+        loading: "⏳ AI Guide is building your itinerary... (5-10 sec)",
+        noBudget: "Please enter your budget!"
+      },
+      ru: {
+        subtitle: "Ваш персональный AI-гид по Узбекистану",
+        city: "📍 Выберите город",
+        days: "⏳ Сколько дней?",
+        budget: "💰 Примерный бюджет ($ или сум)",
+        budgetPh: "Например: $150 или 1 500 000 сум",
+        comp: "👥 С кем вы путешествуете?",
+        solo: "🧍 Один", fam: "👨‍👩‍👧‍👦 Семья", fr: "👯‍♂️ Друзья", cp: "💑 Пара",
+        btn: "✨ Составить маршрут AI",
+        loading: "⏳ AI-гид составляет маршрут... (5-10 сек)",
+        noBudget: "Пожалуйста, укажите бюджет!"
+      }
+    };
+
+    function setLang(lang, el) {
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      const t = i18n[lang];
+      document.getElementById('subtitle').innerText = t.subtitle;
+      document.getElementById('lbl-city').innerText = t.city;
+      document.getElementById('lbl-days').innerText = t.days;
+      document.getElementById('lbl-budget').innerText = t.budget;
+      document.getElementById('budget').placeholder = t.budgetPh;
+      document.getElementById('lbl-comp').innerText = t.comp;
+      document.getElementById('c-solo').innerText = t.solo;
+      document.getElementById('c-fam').innerText = t.fam;
+      document.getElementById('c-fr').innerText = t.fr;
+      document.getElementById('c-cp').innerText = t.cp;
+      document.getElementById('btn-go').innerText = t.btn;
+      document.getElementById('loader').innerText = t.loading;
+    }
+
+    function selectChip(groupId, el) {
+      document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    async function generatePlan() {
+      const city = document.getElementById('city').value;
+      const days = document.querySelector('#days-group .chip.selected').dataset.val;
+      const comp = document.querySelector('#comp-group .chip.selected').dataset.val;
+      const budget = document.getElementById('budget').value.trim();
+
+      if (!budget) {
+        alert(i18n[currentLang].noBudget);
+        return;
+      }
+
+      const btn = document.getElementById('btn-go');
+      const loader = document.getElementById('loader');
+      const resultBox = document.getElementById('result');
+
+      btn.disabled = true;
+      loader.style.display = 'block';
+      resultBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang: currentLang, city, days, budget, comp })
+        });
+        const data = await res.json();
+        resultBox.innerText = data.plan || data.error;
+        resultBox.style.display = 'block';
+      } catch (err) {
+        resultBox.innerText = "Server error. Please try again.";
+        resultBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        loader.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
