@@ -9,146 +9,205 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg: #0f2537;
-      --card: #16324a;
-      --accent: #f4a261;
-      --accent2: #d96b43;
-      --text: #f8f9fa;
-      --muted: #a9bfd1;
-      --border: rgba(255, 255, 255, 0.1);
+      --bg1: #091826;
+      --bg2: #122d44;
+      --card: rgba(23, 52, 77, 0.85);
+      --input-bg: rgba(8, 22, 35, 0.9);
+      --accent: #ff9f43;
+      --accent2: #ee5a24;
+      --cyan: #48dbfb;
+      --text: #f8fafc;
+      --muted: #9fb8ce;
+      --border: rgba(255, 255, 255, 0.12);
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       margin: 0;
-      padding: 16px;
-      background: var(--bg);
+      padding: 16px 14px 32px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #1b4365 0%, var(--bg2) 42%, var(--bg1) 100%);
       color: var(--text);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(72, 219, 251, 0.12);
+      border: 1px solid rgba(72, 219, 251, 0.3);
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
     }
     .header {
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .header h1 {
       margin: 0;
-      font-size: 24px;
-      color: var(--accent);
-      letter-spacing: 0.5px;
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffd166, var(--accent), #ff7675);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
     .header p {
-      margin: 4px 0 0;
+      margin: 5px 0 0;
       font-size: 13px;
       color: var(--muted);
     }
     .lang-bar {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(8, 22, 35, 0.75);
+      border: 1px solid var(--border);
       margin-bottom: 16px;
     }
     .lang-btn {
-      flex: 1;
-      padding: 8px;
+      padding: 9px 6px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
       cursor: pointer;
+      transition: 0.2s ease;
     }
     .lang-btn.active {
-      background: var(--accent);
-      color: #0f2537;
-      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #091826;
+      box-shadow: 0 4px 14px rgba(255, 159, 67, 0.35);
     }
     .card {
       background: var(--card);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 20px;
+      padding: 18px 16px;
       margin-bottom: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
     }
-    label {
-      display: block;
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 600;
+      font-weight: 700;
+      color: #e2eef8;
+      margin-bottom: 8px;
     }
     select, input {
       width: 100%;
-      padding: 12px;
-      border-radius: 12px;
+      padding: 13px 14px;
+      border-radius: 13px;
       border: 1px solid var(--border);
-      background: #0b1c2b;
+      background: var(--input-bg);
       color: var(--text);
       font-size: 15px;
       margin-bottom: 14px;
       outline: none;
+      transition: border-color 0.2s ease;
+    }
+    select:focus, input:focus {
+      border-color: var(--accent);
     }
     .chips {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+    }
+    .chips-4 {
+      grid-template-columns: repeat(4, 1fr);
     }
     .chip {
-      padding: 10px;
-      border-radius: 10px;
+      padding: 10px 8px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: #0b1c2b;
-      color: var(--text);
+      background: var(--input-bg);
+      color: var(--muted);
       text-align: center;
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
+      transition: 0.18s ease;
     }
     .chip.selected {
-      background: rgba(244, 162, 97, 0.2);
+      background: linear-gradient(135deg, rgba(255, 159, 67, 0.24), rgba(238, 90, 36, 0.2));
       border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
+      color: #ffd166;
+      font-weight: 700;
+      transform: translateY(-1px);
     }
     .submit-btn {
       width: 100%;
-      padding: 14px;
+      padding: 15px;
+      margin-top: 6px;
       border: none;
-      border-radius: 14px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #0f2537;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #ffb347, var(--accent2));
+      color: #091826;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 800;
+      letter-spacing: 0.3px;
       cursor: pointer;
+      box-shadow: 0 8px 22px rgba(238, 90, 36, 0.4);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .submit-btn:active {
+      transform: scale(0.98);
     }
     .submit-btn:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
-    .result-box {
-      display: none;
-      white-space: pre-wrap;
-      line-height: 1.55;
-      font-size: 14px;
-    }
-    #map {
-      display: none;
-      height: 270px;
-      width: 100%;
-      border-radius: 14px;
-      margin-bottom: 14px;
-      border: 1px solid var(--border);
-      z-index: 1;
-    }
     .loader {
       display: none;
       text-align: center;
-      padding: 20px 0;
-      color: var(--accent);
-      font-weight: 600;
+      padding: 18px 12px;
+      border-radius: 16px;
+      background: rgba(255, 159, 67, 0.1);
+      border: 1px solid rgba(255, 159, 67, 0.3);
+      color: #ffd166;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    #map {
+      display: none;
+      height: 265px;
+      width: 100%;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      z-index: 1;
+    }
+    .result-box {
+      display: none;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 14px;
+      color: #f1f5f9;
     }
   </style>
 </head>
 <body>
   <div class="header">
+    <div class="badge">✨ AI TRAVEL TECH • UZBEKISTAN</div>
     <h1>🧭 SafarAI</h1>
-    <p id="subtitle">O‘zbekiston bo‘ylab shaxsiy AI sayohat gidingiz</p>
+    <p id="subtitle">O‘zbekiston bo‘ylab aqlli marshrut va byudjet gidi</p>
   </div>
 
   <div class="lang-bar">
@@ -158,7 +217,7 @@
   </div>
 
   <div class="card">
-    <label id="lbl-city">📍 Shaharni tanlang</label>
+    <div class="section-title"><span id="lbl-city">📍 Shaharni tanlang</span></div>
     <select id="city" onchange="updateMapCity()">
       <option value="Samarkand">🕌 Samarqand / Samarkand</option>
       <option value="Bukhara">🏰 Buxoro / Bukhara</option>
@@ -168,18 +227,24 @@
       <option value="Shakhrisabz">🏛 Shahrisabz / Shakhrisabz</option>
     </select>
 
-    <label id="lbl-days">⏳ Necha kun?</label>
-    <div class="chips" id="days-group">
-      <div class="chip selected" data-val="1 day" onclick="selectChip('days-group', this)">1</div>
-      <div class="chip" data-val="2 days" onclick="selectChip('days-group', this)">2</div>
-      <div class="chip" data-val="3 days" onclick="selectChip('days-group', this)">3</div>
-      <div class="chip" data-val="5 days" onclick="selectChip('days-group', this)">5</div>
+    <div class="section-title"><span id="lbl-days">⏳ Necha kun?</span></div>
+    <div class="chips chips-4" id="days-group">
+      <div class="chip selected" data-val="1 day" onclick="selectChip('days-group', this)">1 kun</div>
+      <div class="chip" data-val="2 days" onclick="selectChip('days-group', this)">2 kun</div>
+      <div class="chip" data-val="3 days" onclick="selectChip('days-group', this)">3 kun</div>
+      <div class="chip" data-val="5 days" onclick="selectChip('days-group', this)">5 kun</div>
     </div>
 
-    <label id="lbl-budget">💰 Taxminiy byudjet (so‘m yoki $)</label>
+    <div class="section-title"><span id="lbl-budget">💰 Taxminiy byudjet</span></div>
+    <div class="chips chips-4" id="preset-budget">
+      <div class="chip" onclick="setPresetBudget('500 000 so\'m', this)">500k</div>
+      <div class="chip" onclick="setPresetBudget('1 500 000 so\'m', this)">1.5M</div>
+      <div class="chip" onclick="setPresetBudget('3 000 000 so\'m', this)">3M</div>
+      <div class="chip" onclick="setPresetBudget('$150', this)">$150</div>
+    </div>
     <input type="text" id="budget" placeholder="Masalan: 1 500 000 so'm yoki $150" />
 
-    <label id="lbl-comp">👥 Kim bilan sayohat qilasiz?</label>
+    <div class="section-title"><span id="lbl-comp">👥 Kim bilan sayohat qilasiz?</span></div>
     <div class="chips" id="comp-group">
       <div class="chip selected" data-val="Solo" onclick="selectChip('comp-group', this)" id="c-solo">🧍 Yolg‘iz</div>
       <div class="chip" data-val="Family" onclick="selectChip('comp-group', this)" id="c-fam">👨‍👩‍👧‍👦 Oila</div>
@@ -286,43 +351,49 @@
       }
     }
 
+    function setPresetBudget(val, el) {
+      document.querySelectorAll('#preset-budget .chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('budget').value = val;
+    }
+
     let currentLang = 'uz';
     const i18n = {
       uz: {
-        subtitle: "O‘zbekiston bo‘ylab shaxsiy AI sayohat gidingiz",
+        subtitle: "O‘zbekiston bo‘ylab aqlli marshrut va byudjet gidi",
         city: "📍 Shaharni tanlang",
         days: "⏳ Necha kun?",
-        budget: "💰 Taxminiy byudjet (so‘m yoki $)",
+        budget: "💰 Taxminiy byudjet",
         budgetPh: "Masalan: 1 500 000 so'm yoki $150",
         comp: "👥 Kim bilan sayohat qilasiz?",
         solo: "🧍 Yolg‘iz", fam: "👨‍👩‍👧‍👦 Oila", fr: "👯‍♂️ Do‘stlar", cp: "💑 Juftlik",
         btn: "✨ AI Marshrut tuzish",
         loading: "⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)",
-        noBudget: "Iltimos, byudjetni kiriting!"
+        noBudget: "Iltimos, byudjetni tanlang yoki kiriting!"
       },
       en: {
-        subtitle: "Your personal AI travel guide across Uzbekistan",
+        subtitle: "Smart itineraries & budget guide across Uzbekistan",
         city: "📍 Choose a destination",
         days: "⏳ How many days?",
-        budget: "💰 Approximate budget ($ or UZS)",
+        budget: "💰 Approximate budget",
         budgetPh: "Example: $150 or 1,500,000 UZS",
         comp: "👥 Who are you traveling with?",
         solo: "🧍 Solo", fam: "👨‍👩‍👧‍👦 Family", fr: "👯‍♂️ Friends", cp: "💑 Couple",
         btn: "✨ Build AI Itinerary",
         loading: "⏳ AI Guide is building your itinerary... (5-10 sec)",
-        noBudget: "Please enter your budget!"
+        noBudget: "Please select or enter your budget!"
       },
       ru: {
-        subtitle: "Ваш персональный AI-гид по Узбекистану",
+        subtitle: "Умные маршруты и расчёт бюджета по Узбекистану",
         city: "📍 Выберите город",
         days: "⏳ Сколько дней?",
-        budget: "💰 Примерный бюджет ($ или сум)",
+        budget: "💰 Примерный бюджет",
         budgetPh: "Например: $150 или 1 500 000 сум",
         comp: "👥 С кем вы путешествуете?",
         solo: "🧍 Один", fam: "👨‍👩‍👧‍👦 Семья", fr: "👯‍♂️ Друзья", cp: "💑 Пара",
         btn: "✨ Составить маршрут AI",
         loading: "⏳ AI-гид составляет маршрут... (5-10 сек)",
-        noBudget: "Пожалуйста, укажите бюджет!"
+        noBudget: "Пожалуйста, выберите или укажите бюджет!"
       }
     };
 
