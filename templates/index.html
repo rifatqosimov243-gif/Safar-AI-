@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SafarAI — Smart Travel Planner</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #0f2537;
@@ -125,6 +127,15 @@
       line-height: 1.55;
       font-size: 14px;
     }
+    #map {
+      display: none;
+      height: 270px;
+      width: 100%;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
     .loader {
       display: none;
       text-align: center;
@@ -148,7 +159,7 @@
 
   <div class="card">
     <label id="lbl-city">📍 Shaharni tanlang</label>
-    <select id="city">
+    <select id="city" onchange="updateMapCity()">
       <option value="Samarkand">🕌 Samarqand / Samarkand</option>
       <option value="Bukhara">🏰 Buxoro / Bukhara</option>
       <option value="Khiva">🏜 Xiva / Khiva</option>
@@ -180,11 +191,100 @@
   </div>
 
   <div class="loader" id="loader">⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)</div>
+  <div id="map"></div>
   <div class="card result-box" id="result"></div>
 
   <script>
     const tg = window.Telegram.WebApp;
     tg.expand();
+
+    const CITY_PLACES = {
+      Samarkand: {
+        center: [39.6542, 66.9597],
+        zoom: 13,
+        spots: [
+          { name: "Registon maydoni", coords: [39.6548, 66.9756] },
+          { name: "Shohi Zinda", coords: [39.6626, 66.9885] },
+          { name: "Bibixonim masjidi", coords: [39.6606, 66.9793] }
+        ]
+      },
+      Bukhara: {
+        center: [39.7747, 64.4286],
+        zoom: 14,
+        spots: [
+          { name: "Ark qal'asi", coords: [39.7782, 64.4119] },
+          { name: "Poi Kalon", coords: [39.7763, 64.4156] },
+          { name: "Lab-i Hovuz", coords: [39.7731, 64.4214] }
+        ]
+      },
+      Khiva: {
+        center: [41.3775, 60.3642],
+        zoom: 15,
+        spots: [
+          { name: "Ichan Qal'a", coords: [41.3783, 60.3596] },
+          { name: "Kalta Minor", coords: [41.3786, 60.3587] },
+          { name: "Toshhovli saroyi", coords: [41.3774, 60.3627] }
+        ]
+      },
+      Tashkent: {
+        center: [41.2995, 69.2401],
+        zoom: 12,
+        spots: [
+          { name: "Chorsu bozori", coords: [41.3268, 69.2348] },
+          { name: "Hazrati Imom", coords: [41.3426, 69.2414] },
+          { name: "Amir Temur xiyoboni", coords: [41.3111, 69.2797] }
+        ]
+      },
+      Zaamin: {
+        center: [39.9606, 68.3958],
+        zoom: 12,
+        spots: [
+          { name: "Zomin shahri", coords: [39.9606, 68.3958] },
+          { name: "Zomin milliy bog'i", coords: [39.6225, 68.4578] }
+        ]
+      },
+      Shakhrisabz: {
+        center: [39.0578, 66.8342],
+        zoom: 14,
+        spots: [
+          { name: "Oq Saroy", coords: [39.0545, 66.8278] },
+          { name: "Dorut Tilovat", coords: [39.0596, 66.8318] }
+        ]
+      }
+    };
+
+    let map = null;
+    let markersLayer = null;
+
+    function renderMap(cityKey) {
+      const mapEl = document.getElementById('map');
+      mapEl.style.display = 'block';
+      const info = CITY_PLACES[cityKey] || CITY_PLACES.Samarkand;
+
+      if (!map) {
+        map = L.map('map').setView(info.center, info.zoom);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+      } else {
+        map.setView(info.center, info.zoom);
+        markersLayer.clearLayers();
+      }
+
+      info.spots.forEach((spot) => {
+        L.marker(spot.coords).addTo(markersLayer).bindPopup(spot.name);
+      });
+
+      setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    function updateMapCity() {
+      const cityKey = document.getElementById('city').value;
+      if (map) {
+        renderMap(cityKey);
+      }
+    }
 
     let currentLang = 'uz';
     const i18n = {
@@ -278,6 +378,7 @@
         const data = await res.json();
         resultBox.innerText = data.plan || data.error;
         resultBox.style.display = 'block';
+        renderMap(city);
       } catch (err) {
         resultBox.innerText = "Server error. Please try again.";
         resultBox.style.display = 'block';
