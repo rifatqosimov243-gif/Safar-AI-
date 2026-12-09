@@ -12,7 +12,6 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "BU_YERGA_GEMINI_API_KALIT_YOZ
 bot = telebot.TeleBot(BOT_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-# Foydalanuvchi holati: step ("waiting_budget" yoki None), data
 user_states = {}
 
 app = Flask(__name__)
@@ -37,7 +36,6 @@ UI_TEXTS = {
             ("💵 3 mln so'm", "3 000 000 so'm (qulay)"),
             ("💎 VIP", "Cheklanmagan VIP")
         ],
-        "custom_budget_prompt": "✍️ Byudjet summasini yozib yuboring (masalan: *850 ming so‘m* yoki *$120*):",
         "ask_comp": "📍 Shahar: **{city}**\n⏳ Muddat: **{days}**\n💰 Byudjet: **{budget}**\n\nKim bilan bormoqchisiz?",
         "comps": [
             ("🧍 Yolg'iz", "Yolg'iz"),
@@ -61,7 +59,6 @@ UI_TEXTS = {
             ("💵 $300 (Comfort)", "$300 (Comfort)"),
             ("💎 VIP", "Unlimited VIP")
         ],
-        "custom_budget_prompt": "✍️ Type your budget amount (for example: *$120* or *1,200,000 UZS*):",
         "ask_comp": "📍 City: **{city}**\n⏳ Duration: **{days}**\n💰 Budget: **{budget}**\n\nWho are you traveling with?",
         "comps": [
             ("🧍 Solo", "Solo traveler"),
@@ -85,7 +82,6 @@ UI_TEXTS = {
             ("💵 $300 (Комфорт)", "$300 (Комфорт)"),
             ("💎 VIP", "Безлимитный VIP")
         ],
-        "custom_budget_prompt": "✍️ Напишите сумму бюджета (например: *$120* или *900 тыс. сум*):",
         "ask_comp": "📍 Город: **{city}**\n⏳ Длительность: **{days}**\n💰 Бюджет: **{budget}**\n\nС кем вы едете?",
         "comps": [
             ("🧍 Один / Одна", "Один / Одна"),
@@ -99,6 +95,13 @@ UI_TEXTS = {
         "lang_name": "Русский"
     }
 }
+
+def safe_send_message(chat_id, text, reply_markup=None):
+    try:
+        bot.send_message(chat_id, text, parse_mode="Markdown", reply_markup=reply_markup)
+    except Exception:
+        clean_text = text.replace("**", "").replace("*", "").replace("`", "")
+        bot.send_message(chat_id, clean_text, reply_markup=reply_markup)
 
 def get_user(chat_id, first_name="Guest"):
     if chat_id not in user_states:
@@ -120,7 +123,7 @@ Structure your response clearly with emojis:
 3. Estimated expenses (transport, entrance tickets, food — mention both local UZS and approximate USD if helpful).
 4. Local guide tips (where to try authentic national dishes, taxi & safety tips for tourists).
 
-Keep it concise, clear, and easy to read on Telegram (max 3500 characters).
+Keep it concise, clear, and easy to read on Telegram (max 3000 characters). Avoid unmatched markdown asterisks or underscores.
 """
 
 def send_companion_menu(chat_id, lang, message_id=None, is_new_message=False):
@@ -139,9 +142,12 @@ def send_companion_menu(chat_id, lang, message_id=None, is_new_message=False):
     )
 
     if is_new_message or message_id is None:
-        bot.send_message(chat_id, text, parse_mode="Markdown", reply_markup=markup)
+        safe_send_message(chat_id, text, reply_markup=markup)
     else:
-        bot.edit_message_text(text, chat_id, message_id, parse_mode="Markdown", reply_markup=markup)
+        try:
+            bot.edit_message_text(text, chat_id, message_id, parse_mode="Markdown", reply_markup=markup)
+        except Exception:
+            bot.edit_message_text(text.replace("**", ""), chat_id, message_id, reply_markup=markup)
 
 def generate_and_send_plan(chat_id, comp, status_message_id=None):
     state = get_user(chat_id)
@@ -150,9 +156,12 @@ def generate_and_send_plan(chat_id, comp, status_message_id=None):
     t = UI_TEXTS[lang]
 
     if status_message_id:
-        bot.edit_message_text(t["loading"], chat_id, status_message_id, parse_mode="Markdown")
+        try:
+            bot.edit_message_text(t["loading"], chat_id, status_message_id, parse_mode="Markdown")
+        except Exception:
+            pass
     else:
-        bot.send_message(chat_id, t["loading"], parse_mode="Markdown")
+        safe_send_message(chat_id, t["loading"])
 
     prompt = (
         f"Language: {t['lang_name']}\n"
@@ -175,10 +184,10 @@ def generate_and_send_plan(chat_id, comp, status_message_id=None):
         restart_markup = types.InlineKeyboardMarkup()
         restart_markup.add(types.InlineKeyboardButton(t["restart"], callback_data="restart"))
 
-        bot.send_message(chat_id, response.text, parse_mode="Markdown", reply_markup=restart_markup)
+        safe_send_message(chat_id, response.text, reply_markup=restart_markup)
 
     except Exception as e:
-        bot.send_message(chat_id, t["error"].format(err=str(e)))
+        safe_send_message(chat_id, t["error"].format(err=str(e)))
 
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
@@ -195,11 +204,10 @@ def send_welcome(message):
         types.InlineKeyboardButton("🇷🇺 Русский", callback_data="lang_ru")
     )
 
-    bot.send_message(
+    safe_send_message(
         chat_id,
         f"Assalomu alaykum, **{message.from_user.first_name}**! / Hello! / Здравствуйте!\n\n"
         "Tilni tanlang / Choose language / Выберите язык:",
-        parse_mode="Markdown",
         reply_markup=markup
     )
 
@@ -217,7 +225,10 @@ def show_cities(chat_id, message_id, lang):
     ]
     markup.add(*cities)
     text = t["welcome"].format(name=state["data"].get("name", "Guest"))
-    bot.edit_message_text(text, chat_id, message_id, parse_mode="Markdown", reply_markup=markup)
+    try:
+        bot.edit_message_text(text, chat_id, message_id, parse_mode="Markdown", reply_markup=markup)
+    except Exception:
+        bot.edit_message_text(text.replace("**", ""), chat_id, message_id, reply_markup=markup)
 
 @bot.callback_query_handler(func=lambda call: True)
 def handle_callbacks(call):
@@ -242,10 +253,11 @@ def handle_callbacks(call):
         for d in t["days"]:
             markup.add(types.InlineKeyboardButton(d, callback_data=f"days_{d}"))
 
-        bot.edit_message_text(
-            t["ask_days"].format(city=city),
-            chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup
-        )
+        text = t["ask_days"].format(city=city)
+        try:
+            bot.edit_message_text(text, chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup)
+        except Exception:
+            bot.edit_message_text(text.replace("**", ""), chat_id, call.message.message_id, reply_markup=markup)
 
     elif data.startswith("days_"):
         days = data.split("_")[1]
@@ -258,10 +270,11 @@ def handle_callbacks(call):
         for label, val in t["budgets"]:
             markup.add(types.InlineKeyboardButton(label, callback_data=f"budget_{val}"))
 
-        bot.edit_message_text(
-            t["ask_budget"].format(city=state["data"]["city"], days=days),
-            chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup
-        )
+        text = t["ask_budget"].format(city=state["data"]["city"], days=days)
+        try:
+            bot.edit_message_text(text, chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup)
+        except Exception:
+            bot.edit_message_text(text.replace("**", ""), chat_id, call.message.message_id, reply_markup=markup)
 
     elif data.startswith("budget_"):
         budget = data.split("_", 1)[1]
@@ -278,7 +291,6 @@ def handle_callbacks(call):
     elif data == "restart":
         send_welcome(call.message)
 
-# Foydalanuvchi o'z qo'li bilan summa yozganda ishlaydigan qism
 @bot.message_handler(func=lambda message: True)
 def handle_custom_text(message):
     chat_id = message.chat.id
@@ -295,4 +307,4 @@ if __name__ == "__main__":
     threading.Thread(target=run_web).start()
     print("Bot ishga tushdi...")
     bot.infinity_polling()
-                            
+                         
