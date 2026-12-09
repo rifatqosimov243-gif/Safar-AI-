@@ -6,17 +6,15 @@ from telebot import types
 from google import genai
 from google.genai import types as genai_types
 
-# 1. API kalit va Tokenlarni Render Environment Variables dan olish
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "BU_YERGA_BOT_TOKEN_YOZING")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "BU_YERGA_GEMINI_API_KALIT_YOZING")
 
 bot = telebot.TeleBot(BOT_TOKEN)
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-# Foydalanuvchi tanlovlarini vaqtincha saqlash uchun lug'at
-user_data = {}
+# Foydalanuvchi holati: step ("waiting_budget" yoki None), data
+user_states = {}
 
-# Render uchun kichik veb-server (bot o'chib qolmasligi uchun)
 app = Flask(__name__)
 
 @app.route('/')
@@ -27,158 +25,274 @@ def run_web():
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
-# AI uchun mukammal Gid ko'rsatmasi (System Prompt)
-SYSTEM_INSTRUCTION = """
-Sen O'zbekiston bo'ylab eng tajribali mahalliy turistik gid va sayohat rejalashtiruvchisisisan (isming: SafarAI).
-Vazifang: Foydalanuvchi bergan shahar, kunlar soni, byudjet va hamrohlar tarkibiga qarab, eng ideal, aniq va amaliy sayohat rejasini tuzib berish.
+UI_TEXTS = {
+    "uz": {
+        "welcome": "Assalomu alaykum, **{name}**! 👋\n\nMen **SafarAI** — sizning aqlli sayohat gidingizman.\nQaysi shaharga sayohat qilmoqchisiz?",
+        "ask_days": "📍 Shahar: **{city}**\n\nSayohat necha kun davom etadi?",
+        "days": ["1 kun", "2 kun", "3 kun", "5 kun"],
+        "ask_budget": "📍 Shahar: **{city}**\n⏳ Muddat: **{days}**\n\nTaxminiy byudjetingiz qancha? Tugmani bosing yoki o‘z summangizni yozib yuboring:",
+        "budgets": [
+            ("💵 500 ming so'm", "500 000 so'm (tejamkor)"),
+            ("💵 1.5 mln so'm", "1 500 000 so'm (o'rtacha)"),
+            ("💵 3 mln so'm", "3 000 000 so'm (qulay)"),
+            ("💎 VIP", "Cheklanmagan VIP")
+        ],
+        "custom_budget_prompt": "✍️ Byudjet summasini yozib yuboring (masalan: *850 ming so‘m* yoki *$120*):",
+        "ask_comp": "📍 Shahar: **{city}**\n⏳ Muddat: **{days}**\n💰 Byudjet: **{budget}**\n\nKim bilan bormoqchisiz?",
+        "comps": [
+            ("🧍 Yolg'iz", "Yolg'iz"),
+            ("👨‍👩‍👧‍👦 Oila bilan", "Oila bilan"),
+            ("👯‍♂️ Do'stlar bilan", "Do'stlar bilan"),
+            ("💑 Juftlik", "Juftlik")
+        ],
+        "loading": "⏳ **AI Gid marshrut va xarajatlarni hisoblamoqda...**\n*(5-10 soniya kutib turing)*",
+        "restart": "🔄 Yangi sayohat rejalashtirish",
+        "error": "❌ Xatolik yuz berdi: {err}\nQaytadan /start bosing.",
+        "lang_name": "O'zbekcha"
+    },
+    "en": {
+        "welcome": "Hello, **{name}**! 👋\n\nI am **SafarAI** — your smart travel guide for Uzbekistan.\nWhich city do you want to visit?",
+        "ask_days": "📍 City: **{city}**\n\nHow many days will your trip last?",
+        "days": ["1 day", "2 days", "3 days", "5 days"],
+        "ask_budget": "📍 City: **{city}**\n⏳ Duration: **{days}**\n\nWhat is your approximate budget? Pick an option or type your own amount:",
+        "budgets": [
+            ("💵 $50 (Budget)", "$50 (Budget)"),
+            ("💵 $150 (Standard)", "$150 (Standard)"),
+            ("💵 $300 (Comfort)", "$300 (Comfort)"),
+            ("💎 VIP", "Unlimited VIP")
+        ],
+        "custom_budget_prompt": "✍️ Type your budget amount (for example: *$120* or *1,200,000 UZS*):",
+        "ask_comp": "📍 City: **{city}**\n⏳ Duration: **{days}**\n💰 Budget: **{budget}**\n\nWho are you traveling with?",
+        "comps": [
+            ("🧍 Solo", "Solo traveler"),
+            ("👨‍👩‍👧‍👦 Family", "Family"),
+            ("👯‍♂️ Friends", "Friends"),
+            ("💑 Couple", "Couple")
+        ],
+        "loading": "⏳ **AI Guide is building your itinerary and budget...**\n*(Please wait 5-10 seconds)*",
+        "restart": "🔄 Plan another trip",
+        "error": "❌ An error occurred: {err}\nPress /start to try again.",
+        "lang_name": "English"
+    },
+    "ru": {
+        "welcome": "Здравствуйте, **{name}**! 👋\n\nЯ **SafarAI** — ваш умный туристический гид по Узбекистану.\nКакой город хотите посетить?",
+        "ask_days": "📍 Город: **{city}**\n\nСколько дней продлится поездка?",
+        "days": ["1 день", "2 дня", "3 дня", "5 дней"],
+        "ask_budget": "📍 Город: **{city}**\n⏳ Длительность: **{days}**\n\nКакой примерный бюджет? Выберите вариант или напишите свою сумму:",
+        "budgets": [
+            ("💵 $50 (Эконом)", "$50 (Эконом)"),
+            ("💵 $150 (Средний)", "$150 (Средний)"),
+            ("💵 $300 (Комфорт)", "$300 (Комфорт)"),
+            ("💎 VIP", "Безлимитный VIP")
+        ],
+        "custom_budget_prompt": "✍️ Напишите сумму бюджета (например: *$120* или *900 тыс. сум*):",
+        "ask_comp": "📍 Город: **{city}**\n⏳ Длительность: **{days}**\n💰 Бюджет: **{budget}**\n\nС кем вы едете?",
+        "comps": [
+            ("🧍 Один / Одна", "Один / Одна"),
+            ("👨‍👩‍👧‍👦 С семьёй", "С семьёй"),
+            ("👯‍♂️ С друзьями", "С друзьями"),
+            ("💑 Пара", "Пара")
+        ],
+        "loading": "⏳ **AI-гид составляет маршрут и расчёт расходов...**\n*(Подождите 5-10 секунд)*",
+        "restart": "🔄 Спланировать новую поездку",
+        "error": "❌ Произошла ошибка: {err}\nНажмите /start и попробуйте снова.",
+        "lang_name": "Русский"
+    }
+}
 
-Javobingni har doim quyidagi tuzilmada, o'zbek tilida, chiroyli emojilar bilan yoz:
-1. 📊 **Byudjet tahlili:** Berilgan pul bu sayohatga qanday yetishi haqida qisqa xulosa.
-2. 🗓 **Soatbay marshrut:** Har bir kun uchun (Ertalab, Tushlik, Kechqurun) aniq manzillar va qilinadigan ishlar.
-3. 💰 **Taxminiy xarajatlar:** Transport, kirish chiptalari va ovqatlanish uchun so'mdagi hisob-kitob.
-4. 💡 **Mahalliy Gid sirlari (Layfxak):** Qayerda eng mazali milliy taom yeyish mumkin, nimadan ehtiyot bo'lish kerak.
+def get_user(chat_id, first_name="Guest"):
+    if chat_id not in user_states:
+        user_states[chat_id] = {
+            "step": None,
+            "data": {"name": first_name, "lang": "uz"}
+        }
+    return user_states[chat_id]
 
-Muhim qoida: Juda uzun bo'lib ketmasin, Telegramda o'qishga qulay, lo'nda va aniq bo'lsin (maksimal 3500 belgi).
+def build_system_instruction(lang):
+    lang_label = UI_TEXTS[lang]["lang_name"]
+    return f"""
+You are SafarAI, an experienced local travel guide and trip planner for Uzbekistan.
+CRITICAL RULE: Write your ENTIRE response strictly in {lang_label} ({lang}).
+
+Structure your response clearly with emojis:
+1. Budget analysis (whether the budget fits and how to optimize it).
+2. Day-by-day itinerary (Morning, Afternoon, Evening with real landmarks in Uzbekistan).
+3. Estimated expenses (transport, entrance tickets, food — mention both local UZS and approximate USD if helpful).
+4. Local guide tips (where to try authentic national dishes, taxi & safety tips for tourists).
+
+Keep it concise, clear, and easy to read on Telegram (max 3500 characters).
 """
 
-# /start komandasi
+def send_companion_menu(chat_id, lang, message_id=None, is_new_message=False):
+    state = get_user(chat_id)
+    info = state["data"]
+    t = UI_TEXTS[lang]
+
+    markup = types.InlineKeyboardMarkup(row_width=2)
+    for label, val in t["comps"]:
+        markup.add(types.InlineKeyboardButton(label, callback_data=f"comp_{val}"))
+
+    text = t["ask_comp"].format(
+        city=info.get("city", ""),
+        days=info.get("days", ""),
+        budget=info.get("budget", "")
+    )
+
+    if is_new_message or message_id is None:
+        bot.send_message(chat_id, text, parse_mode="Markdown", reply_markup=markup)
+    else:
+        bot.edit_message_text(text, chat_id, message_id, parse_mode="Markdown", reply_markup=markup)
+
+def generate_and_send_plan(chat_id, comp, status_message_id=None):
+    state = get_user(chat_id)
+    info = state["data"]
+    lang = info.get("lang", "uz")
+    t = UI_TEXTS[lang]
+
+    if status_message_id:
+        bot.edit_message_text(t["loading"], chat_id, status_message_id, parse_mode="Markdown")
+    else:
+        bot.send_message(chat_id, t["loading"], parse_mode="Markdown")
+
+    prompt = (
+        f"Language: {t['lang_name']}\n"
+        f"City in Uzbekistan: {info.get('city')}\n"
+        f"Duration: {info.get('days')}\n"
+        f"Budget: {info.get('budget')}\n"
+        f"Travelers: {comp}\n"
+        "Create a practical travel plan."
+    )
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(
+                system_instruction=build_system_instruction(lang)
+            )
+        )
+
+        restart_markup = types.InlineKeyboardMarkup()
+        restart_markup.add(types.InlineKeyboardButton(t["restart"], callback_data="restart"))
+
+        bot.send_message(chat_id, response.text, parse_mode="Markdown", reply_markup=restart_markup)
+
+    except Exception as e:
+        bot.send_message(chat_id, t["error"].format(err=str(e)))
+
 @bot.message_handler(commands=['start'])
 def send_welcome(message):
     chat_id = message.chat.id
-    user_data[chat_id] = {}
-    
+    user_states[chat_id] = {
+        "step": None,
+        "data": {"name": message.from_user.first_name, "lang": "uz"}
+    }
+
+    markup = types.InlineKeyboardMarkup(row_width=1)
+    markup.add(
+        types.InlineKeyboardButton("🇺🇿 O‘zbekcha", callback_data="lang_uz"),
+        types.InlineKeyboardButton("🇬🇧 English", callback_data="lang_en"),
+        types.InlineKeyboardButton("🇷🇺 Русский", callback_data="lang_ru")
+    )
+
+    bot.send_message(
+        chat_id,
+        f"Assalomu alaykum, **{message.from_user.first_name}**! / Hello! / Здравствуйте!\n\n"
+        "Tilni tanlang / Choose language / Выберите язык:",
+        parse_mode="Markdown",
+        reply_markup=markup
+    )
+
+def show_cities(chat_id, message_id, lang):
+    state = get_user(chat_id)
+    t = UI_TEXTS[lang]
     markup = types.InlineKeyboardMarkup(row_width=2)
     cities = [
-        types.InlineKeyboardButton("🕌 Samarqand", callback_data="city_Samarqand"),
-        types.InlineKeyboardButton("🏰 Buxoro", callback_data="city_Buxoro"),
-        types.InlineKeyboardButton("🏜 Xiva", callback_data="city_Xiva"),
-        types.InlineKeyboardButton("🏙 Toshkent", callback_data="city_Toshkent"),
-        types.InlineKeyboardButton("⛰ Zomin", callback_data="city_Zomin"),
-        types.InlineKeyboardButton("🏛 Shahrisabz", callback_data="city_Shahrisabz")
+        types.InlineKeyboardButton("🕌 Samarqand", callback_data="city_Samarkand"),
+        types.InlineKeyboardButton("🏰 Buxoro", callback_data="city_Bukhara"),
+        types.InlineKeyboardButton("🏜 Xiva", callback_data="city_Khiva"),
+        types.InlineKeyboardButton("🏙 Toshkent", callback_data="city_Tashkent"),
+        types.InlineKeyboardButton("⛰ Zomin", callback_data="city_Zaamin"),
+        types.InlineKeyboardButton("🏛 Shahrisabz", callback_data="city_Shakhrisabz")
     ]
     markup.add(*cities)
-    
-    welcome_text = (
-        f"Assalomu alaykum, **{message.from_user.first_name}**! 👋\n\n"
-        "Men **SafarAI** — sizning shaxsiy aqlli sayohat gidingizman.\n"
-        "O‘zbekistonning qaysi shahriga sayohat qilishni rejalashtiryapsiz? Tanlang:"
-    )
-    bot.send_message(chat_id, welcome_text, parse_mode="Markdown", reply_markup=markup)
+    text = t["welcome"].format(name=state["data"].get("name", "Guest"))
+    bot.edit_message_text(text, chat_id, message_id, parse_mode="Markdown", reply_markup=markup)
 
-# Tugmalar bosilganda ishlaydigan qism
 @bot.callback_query_handler(func=lambda call: True)
 def handle_callbacks(call):
     chat_id = call.message.chat.id
     data = call.data
+    state = get_user(chat_id, call.from_user.first_name)
 
-    if chat_id not in user_data:
-        user_data[chat_id] = {}
+    if data.startswith("lang_"):
+        lang = data.split("_")[1]
+        state["data"]["lang"] = lang
+        state["step"] = None
+        show_cities(chat_id, call.message.message_id, lang)
 
-    # 1. Shahar tanlanganda -> Kunlarni so'rash
-    if data.startswith("city_"):
+    elif data.startswith("city_"):
         city = data.split("_")[1]
-        user_data[chat_id]['city'] = city
-        
+        state["data"]["city"] = city
+        state["step"] = None
+        lang = state["data"].get("lang", "uz")
+        t = UI_TEXTS[lang]
+
         markup = types.InlineKeyboardMarkup(row_width=2)
-        days = [
-            types.InlineKeyboardButton("1 kun", callback_data="days_1 kun"),
-            types.InlineKeyboardButton("2 kun", callback_data="days_2 kun"),
-            types.InlineKeyboardButton("3 kun", callback_data="days_3 kun"),
-            types.InlineKeyboardButton("5 kun", callback_data="days_5 kun")
-        ]
-        markup.add(*days)
-        
+        for d in t["days"]:
+            markup.add(types.InlineKeyboardButton(d, callback_data=f"days_{d}"))
+
         bot.edit_message_text(
-            f"📍 Shahar: **{city}**\n\nSayohat necha kun davom etadi?",
+            t["ask_days"].format(city=city),
             chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup
         )
 
-    # 2. Kun tanlanganda -> Byudjetni so'rash
     elif data.startswith("days_"):
         days = data.split("_")[1]
-        user_data[chat_id]['days'] = days
-        
+        state["data"]["days"] = days
+        state["step"] = "waiting_budget"
+        lang = state["data"].get("lang", "uz")
+        t = UI_TEXTS[lang]
+
         markup = types.InlineKeyboardMarkup(row_width=2)
-        budgets = [
-            types.InlineKeyboardButton("💵 500 ming so'm", callback_data="budget_500 000 so'm (tejamkor)"),
-            types.InlineKeyboardButton("💵 1.5 mln so'm", callback_data="budget_1 500 000 so'm (o'rtacha)"),
-            types.InlineKeyboardButton("💵 3 mln so'm", callback_data="budget_3 000 000 so'm (qulay)"),
-            types.InlineKeyboardButton("💎 Cheklanmagan (VIP)", callback_data="budget_Cheklanmagan VIP")
-        ]
-        markup.add(*budgets)
-        
+        for label, val in t["budgets"]:
+            markup.add(types.InlineKeyboardButton(label, callback_data=f"budget_{val}"))
+
         bot.edit_message_text(
-            f"📍 Shahar: **{user_data[chat_id]['city']}**\n"
-            f"⏳ Muddat: **{days}**\n\n"
-            "Taxminiy byudjetingiz qancha (yo'l kira va ovqatlanish uchun)?",
+            t["ask_budget"].format(city=state["data"]["city"], days=days),
             chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup
         )
 
-    # 3. Byudjet tanlanganda -> Kim bilan borishini so'rash
     elif data.startswith("budget_"):
-        budget = data.split("_")[1]
-        user_data[chat_id]['budget'] = budget
-        
-        markup = types.InlineKeyboardMarkup(row_width=2)
-        companions = [
-            types.InlineKeyboardButton("🧍 Yolg'iz", callback_data="comp_Yolg'iz"),
-            types.InlineKeyboardButton("👨‍👩‍👧‍👦 Oila bilan", callback_data="comp_Oila bilan"),
-            types.InlineKeyboardButton("👯‍♂️ Do'stlar bilan", callback_data="comp_Do'stlar bilan"),
-            types.InlineKeyboardButton("💑 Juftlik", callback_data="comp_Juftlik")
-        ]
-        markup.add(*companions)
-        
-        bot.edit_message_text(
-            f"📍 Shahar: **{user_data[chat_id]['city']}**\n"
-            f"⏳ Muddat: **{user_data[chat_id]['days']}**\n"
-            f"💰 Byudjet: **{budget}**\n\n"
-            "Sayohatga kim bilan bormoqchisiz?",
-            chat_id, call.message.message_id, parse_mode="Markdown", reply_markup=markup
-        )
+        budget = data.split("_", 1)[1]
+        state["data"]["budget"] = budget
+        state["step"] = None
+        lang = state["data"].get("lang", "uz")
+        send_companion_menu(chat_id, lang, message_id=call.message.message_id, is_new_message=False)
 
-    # 4. Hamrohlar tanlanganda -> AI dan reja olish
     elif data.startswith("comp_"):
-        comp = data.split("_")[1]
-        info = user_data[chat_id]
-        
-        bot.edit_message_text(
-            "⏳ **AI Gid siz uchun maxsus marshrut va xarajatlarni hisoblamoqda...**\n"
-            "*(Bunga 5-10 soniya vaqt ketadi)*",
-            chat_id, call.message.message_id, parse_mode="Markdown"
-        )
-        
-        prompt = (
-            f"Shahar: {info.get('city')}\n"
-            f"Davomiyligi: {info.get('days')}\n"
-            f"Byudjet: {info.get('budget')}\n"
-            f"Kim bilan: {comp}\n"
-            "Iltimos, shu ma'lumotlar asosida mukammal sayohat rejasini tuzib ber."
-        )
-        
-        try:
-            response = client.models.generate_content(
-                model='gemini-3.5-flash-lite',
-                contents=prompt,
-                config=genai_types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION
-                )
-            )
-            
-            # Qayta boshlash tugmasi
-            restart_markup = types.InlineKeyboardMarkup()
-            restart_markup.add(types.InlineKeyboardButton("🔄 Yangi sayohat rejalashtirish", callback_data="restart"))
-            
-            bot.send_message(chat_id, response.text, parse_mode="Markdown", reply_markup=restart_markup)
-            
-        except Exception as e:
-            bot.send_message(chat_id, f"❌ Xatolik yuz berdi: {str(e)}\nQaytadan /start bosing.")
+        comp = data.split("_", 1)[1]
+        state["step"] = None
+        generate_and_send_plan(chat_id, comp, status_message_id=call.message.message_id)
 
     elif data == "restart":
         send_welcome(call.message)
 
-# Botni va veb-serverni parallel ishga tushirish
+# Foydalanuvchi o'z qo'li bilan summa yozganda ishlaydigan qism
+@bot.message_handler(func=lambda message: True)
+def handle_custom_text(message):
+    chat_id = message.chat.id
+    state = get_user(chat_id, message.from_user.first_name)
+
+    if state.get("step") == "waiting_budget":
+        custom_budget = message.text.strip()
+        state["data"]["budget"] = custom_budget
+        state["step"] = None
+        lang = state["data"].get("lang", "uz")
+        send_companion_menu(chat_id, lang, is_new_message=True)
+
 if __name__ == "__main__":
     threading.Thread(target=run_web).start()
     print("Bot ishga tushdi...")
     bot.infinity_polling()
-    
+                            
