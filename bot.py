@@ -6,7 +6,7 @@ from telebot import types
 from google import genai
 from google.genai import types as genai_types
 
-# 1. API kalit va Tokenlarni olish (Render Environment Variables dan yoki to'g'ridan-to'g'ri)
+# 1. API kalit va Tokenlarni Render Environment Variables dan olish
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "BU_YERGA_BOT_TOKEN_YOZING")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "BU_YERGA_GEMINI_API_KALIT_YOZING")
 
@@ -157,11 +157,10 @@ def handle_callbacks(call):
         
         try:
             response = client.models.generate_content(
-                model='gemini-2.5-flash',
+                model='gemini-3.5-flash-lite',
                 contents=prompt,
                 config=genai_types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                    temperature=0.7
+                    system_instruction=SYSTEM_INSTRUCTION
                 )
             )
             
@@ -182,4 +181,4 @@ if __name__ == "__main__":
     threading.Thread(target=run_web).start()
     print("Bot ishga tushdi...")
     bot.infinity_polling()
-  
+    
