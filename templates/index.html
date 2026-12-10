@@ -3,285 +3,533 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SafarAI — Smart Travel Planner</title>
+  <title>SafarAI — Silk Road Smart Guide</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg1: #06111c;
-      --bg2: #0d243b;
-      --card: rgba(14, 35, 56, 0.78);
-      --input-bg: rgba(6, 17, 28, 0.86);
-      --accent: #ff9f43;
-      --accent2: #ee5a24;
-      --cyan: #48dbfb;
-      --text: #f8fafc;
-      --muted: #a9c3d8;
-      --border: rgba(255, 255, 255, 0.14);
+      --bg-deep: #04131a;
+      --glass: rgba(9, 34, 45, 0.82);
+      --glass-strong: rgba(12, 44, 58, 0.92);
+      --input-bg: rgba(4, 19, 26, 0.85);
+      --gold: #f5b942;
+      --gold-bright: #ffd97d;
+      --amber: #e07a22;
+      --turquoise: #2ec4b6;
+      --purple: #9b5de5;
+      --theme-accent: #2ec4b6;
+      --theme-glow: rgba(46, 196, 182, 0.24);
+      --text: #f4f9fb;
+      --muted: #9ec0cc;
+      --border: rgba(245, 185, 66, 0.24);
+      --border-soft: rgba(255, 255, 255, 0.12);
     }
+
     * {
       box-sizing: border-box;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
+
     body {
       position: relative;
       margin: 0;
-      padding: 16px 14px 36px;
+      padding: 14px 14px 38px;
       min-height: 100vh;
-      background-color: var(--bg1);
-      background-image:
-        radial-gradient(circle at 85% 12%, rgba(72, 219, 251, 0.18), transparent 36%),
-        radial-gradient(circle at 15% 22%, rgba(255, 159, 67, 0.2), transparent 42%),
-        radial-gradient(circle at 50% 88%, rgba(238, 90, 36, 0.14), transparent 48%),
-        linear-gradient(165deg, #06111c 0%, #0b1f33 50%, #122d47 100%);
       color: var(--text);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 85% 10%, var(--theme-glow), transparent 40%),
+        radial-gradient(circle at 15% 18%, rgba(245, 185, 66, 0.18), transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(224, 122, 34, 0.16), transparent 48%),
+        linear-gradient(170deg, #04131a 0%, #071e29 52%, #0c2e3d 100%);
+      transition: background-image 0.35s ease;
       overflow-x: hidden;
     }
-    .travel-backdrop {
+
+    .silk-bg {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.34;
+      opacity: 0.22;
     }
-    .content-wrap {
+
+    .app {
       position: relative;
       z-index: 1;
+      max-width: 540px;
+      margin: 0 auto;
     }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(72, 219, 251, 0.14);
-      border: 1px solid rgba(72, 219, 251, 0.35);
-      color: var(--cyan);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      margin-bottom: 8px;
-    }
-    .header {
-      text-align: center;
-      margin-bottom: 16px;
-    }
-    .brand-row {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-    .compass-icon {
-      width: 32px;
-      height: 32px;
-      flex-shrink: 0;
-      filter: drop-shadow(0 4px 10px rgba(255, 159, 67, 0.35));
-    }
-    .header h1 {
-      margin: 0;
-      font-size: 28px;
-      font-weight: 800;
-      background: linear-gradient(90deg, #ffd166, var(--accent), #ff7675);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .header p {
-      margin: 5px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .lang-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      padding: 4px;
-      border-radius: 14px;
-      background: rgba(6, 17, 28, 0.8);
-      border: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-    .lang-btn {
-      padding: 9px 6px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.2s ease;
-    }
-    .lang-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      color: #06111c;
-      box-shadow: 0 4px 14px rgba(255, 159, 67, 0.35);
-    }
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
-    }
-    .section-title {
+
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      color: #e6f2fc;
-      margin-bottom: 8px;
+      margin-bottom: 12px;
+      gap: 8px;
     }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(245, 185, 66, 0.22), rgba(46, 196, 182, 0.18));
+      border: 1px solid rgba(245, 185, 66, 0.45);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--gold-bright), var(--gold), var(--turquoise));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .lang-switch {
+      display: flex;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, var(--gold), var(--amber));
+      color: #04131a;
+    }
+
+    .hero-banner {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      min-height: 142px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .hero-scene {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4, 19, 26, 0.14) 0%, rgba(4, 19, 26, 0.72) 56%, rgba(4, 19, 26, 0.95) 100%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      padding: 14px 16px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(4, 19, 26, 0.75);
+      color: var(--gold-bright);
+      border: 1px solid rgba(245, 185, 66, 0.45);
+    }
+
+    .spot-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--theme-accent);
+      background: rgba(4, 19, 26, 0.75);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .spot-city {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .spot-desc {
+      margin: 3px 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #dcebf2;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin-bottom: 7px;
+    }
+
     select, input {
       width: 100%;
-      padding: 13px 14px;
+      padding: 12px 13px;
       border-radius: 13px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-soft);
       background: var(--input-bg);
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
       margin-bottom: 14px;
       outline: none;
-      transition: border-color 0.2s ease;
     }
+
     select:focus, input:focus {
-      border-color: var(--accent);
+      border-color: var(--gold);
     }
+
     .chips {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
+
     .chips-4 {
       grid-template-columns: repeat(4, 1fr);
     }
+
     .chip {
-      padding: 10px 8px;
+      padding: 10px 6px;
       border-radius: 12px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-soft);
       background: var(--input-bg);
       color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
       text-align: center;
-      font-size: 13px;
-      font-weight: 600;
       cursor: pointer;
       transition: 0.18s ease;
     }
+
     .chip.selected {
-      background: linear-gradient(135deg, rgba(255, 159, 67, 0.25), rgba(238, 90, 36, 0.22));
-      border-color: var(--accent);
-      color: #ffd166;
-      font-weight: 700;
-      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.24), rgba(46, 196, 182, 0.16));
+      border-color: var(--gold);
+      color: var(--gold-bright);
     }
-    .submit-btn {
+
+    .budget-box {
+      background: rgba(4, 19, 26, 0.68);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .budget-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .budget-total {
+      color: var(--gold-bright);
+      font-size: 11.5px;
+    }
+
+    .chart-layout {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .donut {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      transition: background 0.35s ease;
+    }
+
+    .donut-hole {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #071b24;
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .legend {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .legend-val {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .cta-btn {
       width: 100%;
       padding: 15px;
-      margin-top: 6px;
       border: none;
       border-radius: 15px;
-      background: linear-gradient(135deg, #ffb347, var(--accent2));
-      color: #06111c;
-      font-size: 16px;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold), var(--amber));
+      color: #04131a;
+      font-size: 15.5px;
       font-weight: 800;
-      letter-spacing: 0.3px;
       cursor: pointer;
-      box-shadow: 0 8px 22px rgba(238, 90, 36, 0.42);
-      transition: transform 0.15s ease, opacity 0.2s ease;
+      box-shadow: 0 8px 24px rgba(224, 122, 34, 0.38);
     }
-    .submit-btn:active {
-      transform: scale(0.98);
-    }
-    .submit-btn:disabled {
-      opacity: 0.6;
+
+    .cta-btn:disabled {
+      opacity: 0.65;
       cursor: not-allowed;
     }
+
     .loader {
       display: none;
       text-align: center;
-      padding: 18px 12px;
+      padding: 16px 12px;
       border-radius: 16px;
-      background: rgba(255, 159, 67, 0.12);
-      border: 1px solid rgba(255, 159, 67, 0.35);
-      color: #ffd166;
+      background: rgba(245, 185, 66, 0.12);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      color: var(--gold-bright);
+      font-size: 13.5px;
       font-weight: 700;
-      font-size: 14px;
       margin-bottom: 14px;
     }
-    #map {
+
+    .map-card {
       display: none;
-      height: 265px;
-      width: 100%;
-      border-radius: 18px;
-      margin-bottom: 14px;
+      background: var(--glass-strong);
       border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .map-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--theme-accent);
+      margin-bottom: 8px;
+    }
+
+    #map {
+      height: 255px;
+      width: 100%;
+      border-radius: 14px;
       overflow: hidden;
       z-index: 1;
     }
-    .result-box {
+
+    .result-card {
+      position: relative;
       display: none;
+      border-radius: 22px;
+      padding: 16px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      background: linear-gradient(155deg, rgba(11, 38, 50, 0.95), rgba(6, 20, 28, 0.97));
+      border: 1px solid var(--theme-accent);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 24px var(--theme-glow);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+    }
+
+    .result-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, var(--theme-glow), transparent 58%);
+      pointer-events: none;
+    }
+
+    .result-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .result-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--theme-accent);
+      background: rgba(4, 19, 26, 0.72);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-body {
+      position: relative;
+      z-index: 1;
       white-space: pre-wrap;
-      line-height: 1.62;
-      font-size: 14px;
-      color: #f1f5f9;
+      line-height: 1.65;
+      font-size: 13.8px;
+      color: var(--text);
     }
   </style>
 </head>
 <body>
-  <svg class="travel-backdrop" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="70" cy="95" r="1.6" fill="#ffd166" />
-    <circle cx="320" cy="75" r="2.2" fill="#48dbfb" />
-    <circle cx="255" cy="145" r="1.4" fill="#ffffff" />
-    <circle cx="355" cy="220" r="1.6" fill="#ffd166" />
-    <circle cx="52" cy="260" r="1.3" fill="#48dbfb" />
-    <path d="M40 310 Q175 240 245 350 T360 470" fill="none" stroke="#ff9f43" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.55" />
-    <path d="M0 695 Q110 662 210 688 T400 672 L400 800 L0 800 Z" fill="#091b2c" />
-    <path d="M110 678 Q200 575 290 678 Z" fill="#11314d" />
-    <line x1="110" y1="678" x2="110" y2="612" stroke="#184366" stroke-width="4" />
-    <line x1="290" y1="678" x2="290" y2="612" stroke="#184366" stroke-width="4" />
-    <circle cx="200" cy="570" r="5" fill="#ffd166" opacity="0.75" />
+  <svg class="silk-bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M35 340 Q180 250 265 365 T365 510" fill="none" stroke="#f5b942" stroke-width="1.3" stroke-dasharray="5 5" />
+    <path d="M0 700 Q110 668 215 692 T400 676 L400 800 L0 800 Z" fill="#061922" />
   </svg>
 
-  <div class="content-wrap">
-    <div class="header">
-      <div class="badge">✨ AI TRAVEL TECH • UZBEKISTAN</div>
-      <div class="brand-row">
-        <svg class="compass-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="compGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffd166" />
-              <stop offset="55%" stop-color="#ff9f43" />
-              <stop offset="100%" stop-color="#ee5a24" />
-            </linearGradient>
-          </defs>
-          <circle cx="24" cy="24" r="20" stroke="url(#compGrad)" stroke-width="2.5" fill="rgba(7, 19, 31, 0.72)" />
-          <circle cx="24" cy="24" r="15" stroke="rgba(255, 209, 102, 0.35)" stroke-width="1" stroke-dasharray="2 3" />
-          <polygon points="24,10 28,24 24,21 20,24" fill="#ffd166" />
-          <polygon points="24,38 20,24 24,27 28,24" fill="#48dbfb" />
-          <circle cx="24" cy="24" r="2.6" fill="#ffffff" />
-        </svg>
-        <h1>SafarAI</h1>
+  <div class="app">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="19" stroke="#f5b942" stroke-width="2.6" />
+            <polygon points="24,10 28,24 24,21 20,24" fill="#ffd97d" />
+            <polygon points="24,38 20,24 24,27 28,24" fill="#2ec4b6" />
+            <circle cx="24" cy="24" r="2.5" fill="#ffffff" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">SafarAI</h1>
+          <p class="brand-sub" id="brand-sub">Silk Road Smart Guide</p>
+        </div>
       </div>
-      <p id="subtitle">O‘zbekiston bo‘ylab aqlli marshrut va byudjet gidi</p>
+
+      <div class="lang-switch">
+        <button class="lang-btn active" onclick="setLang('uz', this)">UZ</button>
+        <button class="lang-btn" onclick="setLang('en', this)">EN</button>
+        <button class="lang-btn" onclick="setLang('ru', this)">RU</button>
+      </div>
     </div>
 
-    <div class="lang-bar">
-      <button class="lang-btn active" onclick="setLang('uz', this)">🇺🇿 O‘zbek</button>
-      <button class="lang-btn" onclick="setLang('en', this)">🇬🇧 English</button>
-      <button class="lang-btn" onclick="setLang('ru', this)">🇷🇺 Русский</button>
+    <div class="hero-banner">
+      <svg class="hero-scene" id="hero-scene" viewBox="0 0 500 180" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+      <div class="hero-scrim"></div>
+      <div class="hero-content">
+        <div class="hero-top">
+          <span class="pill" id="hero-tag">✦ FERUZA GUMBAZLAR</span>
+          <span class="spot-count" id="spot-count">3 nuqta</span>
+        </div>
+        <h2 class="spot-city" id="spot-city">Samarqand</h2>
+        <p class="spot-desc" id="spot-desc">Registon maydoni, Shohi Zinda va Bibixonim bo‘ylab sayohat.</p>
+      </div>
     </div>
 
     <div class="card">
-      <div class="section-title"><span id="lbl-city">📍 Shaharni tanlang</span></div>
-      <select id="city" onchange="updateMapCity()">
+      <div class="field-label"><span id="lbl-city">📍 Shahar</span></div>
+      <select id="city" onchange="handleCityChange()">
         <option value="Samarkand">🕌 Samarqand / Samarkand</option>
         <option value="Bukhara">🏰 Buxoro / Bukhara</option>
         <option value="Khiva">🏜 Xiva / Khiva</option>
@@ -290,104 +538,240 @@
         <option value="Shakhrisabz">🏛 Shahrisabz / Shakhrisabz</option>
       </select>
 
-      <div class="section-title"><span id="lbl-days">⏳ Necha kun?</span></div>
+      <div class="field-label"><span id="lbl-days">⏳ Davomiyligi</span></div>
       <div class="chips chips-4" id="days-group">
-        <div class="chip selected" data-val="1 day" onclick="selectChip('days-group', this)">1 kun</div>
-        <div class="chip" data-val="2 days" onclick="selectChip('days-group', this)">2 kun</div>
-        <div class="chip" data-val="3 days" onclick="selectChip('days-group', this)">3 kun</div>
-        <div class="chip" data-val="5 days" onclick="selectChip('days-group', this)">5 kun</div>
+        <div class="chip selected" data-val="1 day" data-days="1" onclick="selectChip('days-group', this)">1 kun</div>
+        <div class="chip" data-val="2 days" data-days="2" onclick="selectChip('days-group', this)">2 kun</div>
+        <div class="chip" data-val="3 days" data-days="3" onclick="selectChip('days-group', this)">3 kun</div>
+        <div class="chip" data-val="5 days" data-days="5" onclick="selectChip('days-group', this)">5 kun</div>
       </div>
 
-      <div class="section-title"><span id="lbl-budget">💰 Taxminiy byudjet</span></div>
+      <div class="field-label"><span id="lbl-budget">💰 Byudjet</span></div>
       <div class="chips chips-4" id="preset-budget">
         <div class="chip" onclick="setPresetBudget('500 000 so\'m', this)">500k</div>
-        <div class="chip" onclick="setPresetBudget('1 500 000 so\'m', this)">1.5M</div>
+        <div class="chip selected" onclick="setPresetBudget('1 500 000 so\'m', this)">1.5M</div>
         <div class="chip" onclick="setPresetBudget('3 000 000 so\'m', this)">3M</div>
         <div class="chip" onclick="setPresetBudget('$150', this)">$150</div>
       </div>
-      <input type="text" id="budget" placeholder="Masalan: 1 500 000 so'm yoki $150" />
+      <input type="text" id="budget" value="1 500 000 so'm" oninput="updateBudgetChart()" placeholder="Masalan: 1 500 000 so'm yoki $150" />
 
-      <div class="section-title"><span id="lbl-comp">👥 Kim bilan sayohat qilasiz?</span></div>
+      <div class="field-label"><span id="lbl-comp">👥 Hamrohlar</span></div>
       <div class="chips" id="comp-group">
-        <div class="chip selected" data-val="Solo" onclick="selectChip('comp-group', this)" id="c-solo">🧍 Yolg‘iz</div>
-        <div class="chip" data-val="Family" onclick="selectChip('comp-group', this)" id="c-fam">👨‍👩‍👧‍👦 Oila</div>
-        <div class="chip" data-val="Friends" onclick="selectChip('comp-group', this)" id="c-fr">👯‍♂️ Do‘stlar</div>
-        <div class="chip" data-val="Couple" onclick="selectChip('comp-group', this)" id="c-cp">💑 Juftlik</div>
+        <div class="chip selected" data-val="Solo" data-comp="solo" onclick="selectChip('comp-group', this)" id="c-solo">🧍 Yolg‘iz</div>
+        <div class="chip" data-val="Family" data-comp="family" onclick="selectChip('comp-group', this)" id="c-fam">👨‍👩‍👧‍👦 Oila</div>
+        <div class="chip" data-val="Friends" data-comp="friends" onclick="selectChip('comp-group', this)" id="c-fr">👯‍♂️ Do‘stlar</div>
+        <div class="chip" data-val="Couple" data-comp="couple" onclick="selectChip('comp-group', this)" id="c-cp">💑 Juftlik</div>
       </div>
 
-      <button class="submit-btn" id="btn-go" onclick="generatePlan()">✨ AI Marshrut tuzish</button>
+      <div class="budget-box">
+        <div class="budget-head">
+          <span id="chart-title">📊 Byudjet taqsimoti</span>
+          <span class="budget-total" id="chart-total">1 500 000 so'm</span>
+        </div>
+        <div class="chart-layout">
+          <div class="donut" id="donut">
+            <div class="donut-hole" id="donut-center">100%</div>
+          </div>
+          <div class="legend">
+            <div class="legend-row">
+              <span class="legend-left"><span class="dot" style="background:#f5b942"></span><span id="lbl-stay">Yashash</span></span>
+              <span class="legend-val" id="val-stay">10%</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-left"><span class="dot" style="background:#2ec4b6"></span><span id="lbl-food">Ovqat</span></span>
+              <span class="legend-val" id="val-food">45%</span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-left"><span class="dot" style="background:#9b5de5"></span><span id="lbl-move">Yo‘l & Obida</span></span>
+              <span class="legend-val" id="val-move">45%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="cta-btn" id="btn-go" onclick="generatePlan()">✨ Marshrut yaratish</button>
     </div>
 
-    <div class="loader" id="loader">⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)</div>
-    <div id="map"></div>
-    <div class="card result-box" id="result"></div>
-  </div>
+    <div class="loader" id="loader">⏳ AI Gid marshrut tuzmoqda... (5–10 soniya)</div>
 
-  <script>
+    <div class="map-card" id="map-card">
+      <div class="map-header">
+        <span id="map-title">🗺 Interaktiv xarita</span>
+        <span id="map-city-label">Samarkand</span>
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <div class="result-card" id="result-card">
+      <div class="result-top">
+        <div class="result-title" id="result-title">📋 Tayyor sayohat rejasi</div>
+        <div class="result-meta" id="result-meta">Samarqand • 1 kun</div>
+      </div>
+      <div class="result-body" id="result"></div>
+    </div>
+  </div>
+   <script>
     const tg = window.Telegram.WebApp;
     tg.expand();
 
     const CITY_PLACES = {
       Samarkand: {
+        title: "Samarqand",
+        tag: "✦ FERUZA GUMBAZLAR",
+        desc: "Registon maydoni, Shohi Zinda va Bibixonim bo‘ylab sayohat.",
+        accent: "#2ec4b6",
+        glow: "rgba(46, 196, 182, 0.25)",
+        resultBg: "linear-gradient(155deg, rgba(9, 44, 54, 0.96), rgba(5, 21, 29, 0.98))",
         center: [39.6542, 66.9597],
         zoom: 13,
         spots: [
           { name: "Registon maydoni", coords: [39.6548, 66.9756] },
           { name: "Shohi Zinda", coords: [39.6626, 66.9885] },
           { name: "Bibixonim masjidi", coords: [39.6606, 66.9793] }
-        ]
+        ],
+        scene: `
+          <rect width="500" height="180" fill="#072836" />
+          <circle cx="400" cy="42" r="24" fill="#ffd97d" opacity="0.22" />
+          <path d="M0 140 Q120 120 250 138 T500 132 L500 180 L0 180 Z" fill="#0a3647" />
+          <path d="M165 135 Q250 52 335 135 Z" fill="#178582" />
+          <ellipse cx="250" cy="68" rx="14" ry="20" fill="#2ec4b6" opacity="0.85" />
+          <rect x="135" y="75" width="12" height="60" fill="#104b5e" />
+          <rect x="353" y="75" width="12" height="60" fill="#104b5e" />
+        `
       },
       Bukhara: {
+        title: "Buxoro",
+        tag: "✦ QADIMIY BUXORO",
+        desc: "Ark qal’asi, Poi Kalon minorasi va Lab-i Hovuz ansambli.",
+        accent: "#f5b942",
+        glow: "rgba(245, 185, 66, 0.25)",
+        resultBg: "linear-gradient(155deg, rgba(46, 27, 16, 0.96), rgba(22, 12, 8, 0.98))",
         center: [39.7747, 64.4286],
         zoom: 14,
         spots: [
           { name: "Ark qal'asi", coords: [39.7782, 64.4119] },
           { name: "Poi Kalon", coords: [39.7763, 64.4156] },
           { name: "Lab-i Hovuz", coords: [39.7731, 64.4214] }
-        ]
+        ],
+        scene: `
+          <rect width="500" height="180" fill="#291810" />
+          <circle cx="95" cy="45" r="26" fill="#f5b942" opacity="0.24" />
+          <path d="M0 142 Q150 128 300 142 T500 136 L500 180 L0 180 Z" fill="#3d2316" />
+          <rect x="238" y="34" width="24" height="106" rx="4" fill="#b86b28" />
+          <rect x="234" y="30" width="32" height="8" rx="2" fill="#f5b942" />
+          <path d="M110 140 L110 92 L195 92 L195 140 Z" fill="#5c3521" />
+        `
       },
       Khiva: {
+        title: "Xiva",
+        tag: "✦ ICHAN QAL'A",
+        desc: "Kalta Minor, Toshhovli saroyi va qadimiy mudofaa devorlari.",
+        accent: "#38bdf8",
+        glow: "rgba(56, 189, 248, 0.25)",
+        resultBg: "linear-gradient(155deg, rgba(11, 37, 56, 0.96), rgba(6, 18, 28, 0.98))",
         center: [41.3775, 60.3642],
         zoom: 15,
         spots: [
           { name: "Ichan Qal'a", coords: [41.3783, 60.3596] },
           { name: "Kalta Minor", coords: [41.3786, 60.3587] },
           { name: "Toshhovli saroyi", coords: [41.3774, 60.3627] }
-        ]
+        ],
+        scene: `
+          <rect width="500" height="180" fill="#092235" />
+          <circle cx="380" cy="48" r="22" fill="#2ec4b6" opacity="0.25" />
+          <path d="M0 145 Q130 130 260 144 T500 138 L500 180 L0 180 Z" fill="#133852" />
+          <path d="M190 142 C190 78, 250 78, 250 142 Z" fill="#1d8a99" />
+          <path d="M196 112 L244 112 M200 126 L240 126" stroke="#ffd97d" stroke-width="2" />
+        `
       },
       Tashkent: {
+        title: "Toshkent",
+        tag: "✦ ZAMONAVIY POYTAXТ",
+        desc: "Chorsu bozori, Hazrati Imom va shahar markazi bo‘ylab marshrut.",
+        accent: "#a855f7",
+        glow: "rgba(168, 85, 247, 0.25)",
+        resultBg: "linear-gradient(155deg, rgba(24, 24, 54, 0.96), rgba(10, 14, 30, 0.98))",
         center: [41.2995, 69.2401],
         zoom: 12,
         spots: [
           { name: "Chorsu bozori", coords: [41.3268, 69.2348] },
           { name: "Hazrati Imom", coords: [41.3426, 69.2414] },
           { name: "Amir Temur xiyoboni", coords: [41.3111, 69.2797] }
-        ]
+        ],
+        scene: `
+          <rect width="500" height="180" fill="#0b1e33" />
+          <circle cx="120" cy="40" r="24" fill="#9b5de5" opacity="0.25" />
+          <rect x="130" y="64" width="38" height="78" rx="4" fill="#1b3b5c" />
+          <rect x="182" y="44" width="44" height="98" rx="4" fill="#234d75" />
+          <rect x="240" y="74" width="42" height="68" rx="4" fill="#17334f" />
+          <path d="M0 142 L500 142 L500 180 L0 180 Z" fill="#091829" />
+        `
       },
       Zaamin: {
+        title: "Zomin",
+        tag: "✦ TOG‘ VA ARCHAZOR",
+        desc: "Toza tog‘ havosi, Zomin milliy bog‘i va tabiat qo‘ynida dam olish.",
+        accent: "#34d399",
+        glow: "rgba(52, 211, 153, 0.25)",
+        resultBg: "linear-gradient(155deg, rgba(10, 44, 35, 0.96), rgba(5, 22, 18, 0.98))",
         center: [39.9606, 68.3958],
         zoom: 12,
         spots: [
           { name: "Zomin shahri", coords: [39.9606, 68.3958] },
           { name: "Zomin milliy bog'i", coords: [39.6225, 68.4578] }
-        ]
+        ],
+        scene: `
+          <rect width="500" height="180" fill="#07241e" />
+          <circle cx="390" cy="42" r="22" fill="#ffd97d" opacity="0.22" />
+          <polygon points="40,145 150,62 260,145" fill="#134e3e" />
+          <polygon points="180,145 310,50 440,145" fill="#1b6b54" />
+          <path d="M0 142 L500 142 L500 180 L0 180 Z" fill="#061c17" />
+        `
       },
       Shakhrisabz: {
+        title: "Shahrisabz",
+        tag: "✦ TEMURIYLAR MEROSI",
+        desc: "Oq Saroy, Dorut Tilovat va tarixiy obidalar sayohati.",
+        accent: "#fb923c",
+        glow: "rgba(251, 146, 60, 0.25)",
+        resultBg: "linear-gradient(155deg, rgba(44, 28, 16, 0.96), rgba(20, 13, 9, 0.98))",
         center: [39.0578, 66.8342],
         zoom: 14,
         spots: [
           { name: "Oq Saroy", coords: [39.0545, 66.8278] },
           { name: "Dorut Tilovat", coords: [39.0596, 66.8318] }
-        ]
+        ],
+        scene: `
+          <rect width="500" height="180" fill="#0a2334" />
+          <circle cx="250" cy="46" r="24" fill="#f5b942" opacity="0.2" />
+          <path d="M135 142 L135 76 L250 48 L365 76 L365 142 Z" fill="#144361" />
+          <path d="M212 142 L212 88 Q250 64 288 88 L288 142 Z" fill="#2ec4b6" opacity="0.35" />
+        `
       }
     };
 
     let map = null;
     let markersLayer = null;
 
+    function applyCityTheme(cityKey) {
+      const info = CITY_PLACES[cityKey] || CITY_PLACES.Samarkand;
+      document.documentElement.style.setProperty('--theme-accent', info.accent);
+      document.documentElement.style.setProperty('--theme-glow', info.glow);
+      const resCard = document.getElementById('result-card');
+      resCard.style.background = info.resultBg;
+      resCard.style.borderColor = info.accent;
+
+      document.getElementById('hero-scene').innerHTML = info.scene;
+      document.getElementById('hero-tag').innerText = info.tag;
+      document.getElementById('spot-city').innerText = info.title;
+      document.getElementById('spot-desc').innerText = info.desc;
+      document.getElementById('spot-count').innerText = `${info.spots.length} nuqta`;
+      document.getElementById('map-city-label').innerText = info.title;
+    }
+
     function renderMap(cityKey) {
-      const mapEl = document.getElementById('map');
-      mapEl.style.display = 'block';
+      const mapCard = document.getElementById('map-card');
+      mapCard.style.display = 'block';
       const info = CITY_PLACES[cityKey] || CITY_PLACES.Samarkand;
 
       if (!map) {
@@ -397,7 +781,7 @@
         }).addTo(map);
         markersLayer = L.layerGroup().addTo(map);
       } else {
-        map.setView(info.center, info.zoom);
+        map.flyTo(info.center, info.zoom, { duration: 0.7 });
         markersLayer.clearLayers();
       }
 
@@ -405,58 +789,135 @@
         L.marker(spot.coords).addTo(markersLayer).bindPopup(spot.name);
       });
 
-      setTimeout(() => map.invalidateSize(), 200);
+      setTimeout(() => map.invalidateSize(), 220);
     }
 
-    function updateMapCity() {
+    function handleCityChange() {
       const cityKey = document.getElementById('city').value;
-      if (map) {
+      applyCityTheme(cityKey);
+      if (document.getElementById('map-card').style.display === 'block') {
         renderMap(cityKey);
       }
     }
-
-    function setPresetBudget(val, el) {
+      function setPresetBudget(val, el) {
       document.querySelectorAll('#preset-budget .chip').forEach(c => c.classList.remove('selected'));
       el.classList.add('selected');
       document.getElementById('budget').value = val;
+      updateBudgetChart();
+    }
+
+    function parseBudgetAmount(raw) {
+      if (!raw) return { num: 0, suffix: "" };
+      const cleaned = raw.replace(/\s+/g, '');
+      const hasUsd = raw.includes('$') || /usd/i.test(raw);
+      const match = cleaned.match(/[\d.,]+/);
+      if (!match) return { num: 0, suffix: hasUsd ? " USD" : "" };
+      let val = parseFloat(match[0].replace(/,/g, ''));
+      if (isNaN(val)) return { num: 0, suffix: hasUsd ? " USD" : "" };
+      if (/m$/i.test(cleaned) && !/sum|so'm|som/i.test(cleaned)) val *= 1000000;
+      else if (/k$/i.test(cleaned)) val *= 1000;
+      return { num: Math.round(val), suffix: hasUsd ? " USD" : " so'm" };
+    }
+
+    function formatMoney(num, suffix) {
+      if (!num) return "";
+      return `${num.toLocaleString('en-US').replace(/,/g, ' ')}${suffix}`;
+    }
+
+    function updateBudgetChart() {
+      const daysEl = document.querySelector('#days-group .chip.selected');
+      const compEl = document.querySelector('#comp-group .chip.selected');
+      const days = daysEl ? parseInt(daysEl.dataset.days, 10) : 1;
+      const comp = compEl ? compEl.dataset.comp : 'solo';
+      const rawBudget = document.getElementById('budget').value.trim();
+
+      let stay = days === 1 ? 10 : days === 2 ? 32 : days === 3 ? 40 : 45;
+      let food = 35;
+      let move = 100 - stay - food;
+
+      if (comp === 'family' || comp === 'couple') {
+        stay = Math.min(50, stay + 5);
+        move = Math.max(15, move - 5);
+      } else if (comp === 'friends') {
+        food = Math.min(45, food + 5);
+        stay = Math.max(10, stay - 5);
+      }
+
+      const total = stay + food + move;
+      stay = Math.round((stay / total) * 100);
+      food = Math.round((food / total) * 100);
+      move = Math.max(0, 100 - stay - food);
+
+      const p1 = stay;
+      const p2 = stay + food;
+      document.getElementById('donut').style.background =
+        `conic-gradient(#f5b942 0% ${p1}%, #2ec4b6 ${p1}% ${p2}%, #9b5de5 ${p2}% 100%)`;
+
+      const parsed = parseBudgetAmount(rawBudget);
+      document.getElementById('chart-total').innerText = rawBudget || "—";
+
+      if (parsed.num > 0) {
+        const sAmt = formatMoney(Math.round(parsed.num * stay / 100), parsed.suffix);
+        const fAmt = formatMoney(Math.round(parsed.num * food / 100), parsed.suffix);
+        const mAmt = formatMoney(Math.round(parsed.num * move / 100), parsed.suffix);
+        document.getElementById('val-stay').innerText = `${stay}% • ${sAmt}`;
+        document.getElementById('val-food').innerText = `${food}% • ${fAmt}`;
+        document.getElementById('val-move').innerText = `${move}% • ${mAmt}`;
+      } else {
+        document.getElementById('val-stay').innerText = `${stay}%`;
+        document.getElementById('val-food').innerText = `${food}%`;
+        document.getElementById('val-move').innerText = `${move}%`;
+      }
     }
 
     let currentLang = 'uz';
     const i18n = {
       uz: {
-        subtitle: "O‘zbekiston bo‘ylab aqlli marshrut va byudjet gidi",
-        city: "📍 Shaharni tanlang",
-        days: "⏳ Necha kun?",
-        budget: "💰 Taxminiy byudjet",
+        sub: "Silk Road Smart Guide",
+        city: "📍 Shahar",
+        days: "⏳ Davomiyligi",
+        budget: "💰 Byudjet",
         budgetPh: "Masalan: 1 500 000 so'm yoki $150",
-        comp: "👥 Kim bilan sayohat qilasiz?",
+        comp: "👥 Hamrohlar",
         solo: "🧍 Yolg‘iz", fam: "👨‍👩‍👧‍👦 Oila", fr: "👯‍♂️ Do‘stlar", cp: "💑 Juftlik",
-        btn: "✨ AI Marshrut tuzish",
-        loading: "⏳ AI Gid marshrut tuzmoqda... (5-10 soniya)",
+        chartTitle: "📊 Byudjet taqsimoti",
+        stay: "Yashash", food: "Ovqat", move: "Yo‘l & Obida",
+        btn: "✨ Marshrut yaratish",
+        loading: "⏳ AI Gid marshrut tuzmoqda... (5–10 soniya)",
+        mapTitle: "🗺 Interaktiv xarita",
+        resTitle: "📋 Tayyor sayohat rejasi",
         noBudget: "Iltimos, byudjetni tanlang yoki kiriting!"
       },
       en: {
-        subtitle: "Smart itineraries & budget guide across Uzbekistan",
-        city: "📍 Choose a destination",
-        days: "⏳ How many days?",
-        budget: "💰 Approximate budget",
+        sub: "Silk Road Smart Guide",
+        city: "📍 Destination",
+        days: "⏳ Duration",
+        budget: "💰 Budget",
         budgetPh: "Example: $150 or 1,500,000 UZS",
-        comp: "👥 Who are you traveling with?",
+        comp: "👥 Travelers",
         solo: "🧍 Solo", fam: "👨‍👩‍👧‍👦 Family", fr: "👯‍♂️ Friends", cp: "💑 Couple",
-        btn: "✨ Build AI Itinerary",
-        loading: "⏳ AI Guide is building your itinerary... (5-10 sec)",
-        noBudget: "Please select or enter your budget!"
+        chartTitle: "📊 Budget Breakdown",
+        stay: "Stay", food: "Food", move: "Transit & Sites",
+        btn: "✨ Generate Itinerary",
+        loading: "⏳ AI Guide is building your itinerary... (5–10 sec)",
+        mapTitle: "🗺 Interactive Map",
+        resTitle: "📋 Generated Travel Plan",
+        noBudget: "Please select or enter a budget!"
       },
       ru: {
-        subtitle: "Умные маршруты и расчёт бюджета по Узбекистану",
-        city: "📍 Выберите город",
-        days: "⏳ Сколько дней?",
-        budget: "💰 Примерный бюджет",
+        sub: "Silk Road Smart Guide",
+        city: "📍 Город",
+        days: "⏳ Длительность",
+        budget: "💰 Бюджет",
         budgetPh: "Например: $150 или 1 500 000 сум",
-        comp: "👥 С кем вы путешествуете?",
+        comp: "👥 Спутники",
         solo: "🧍 Один", fam: "👨‍👩‍👧‍👦 Семья", fr: "👯‍♂️ Друзья", cp: "💑 Пара",
-        btn: "✨ Составить маршрут AI",
-        loading: "⏳ AI-гид составляет маршрут... (5-10 сек)",
+        chartTitle: "📊 Распределение бюджета",
+        stay: "Жильё", food: "Еда", move: "Путь и места",
+        btn: "✨ Создать маршрут",
+        loading: "⏳ AI-гид составляет маршрут... (5–10 сек)",
+        mapTitle: "🗺 Интерактивная карта",
+        resTitle: "📋 Готовый план поездки",
         noBudget: "Пожалуйста, выберите или укажите бюджет!"
       }
     };
@@ -466,7 +927,7 @@
       document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
       el.classList.add('active');
       const t = i18n[lang];
-      document.getElementById('subtitle').innerText = t.subtitle;
+      document.getElementById('brand-sub').innerText = t.sub;
       document.getElementById('lbl-city').innerText = t.city;
       document.getElementById('lbl-days').innerText = t.days;
       document.getElementById('lbl-budget').innerText = t.budget;
@@ -476,18 +937,27 @@
       document.getElementById('c-fam').innerText = t.fam;
       document.getElementById('c-fr').innerText = t.fr;
       document.getElementById('c-cp').innerText = t.cp;
+      document.getElementById('chart-title').innerText = t.chartTitle;
+      document.getElementById('lbl-stay').innerText = t.stay;
+      document.getElementById('lbl-food').innerText = t.food;
+      document.getElementById('lbl-move').innerText = t.move;
       document.getElementById('btn-go').innerText = t.btn;
       document.getElementById('loader').innerText = t.loading;
+      document.getElementById('map-title').innerText = t.mapTitle;
+      document.getElementById('result-title').innerText = t.resTitle;
     }
 
     function selectChip(groupId, el) {
       document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('selected'));
       el.classList.add('selected');
+      updateBudgetChart();
     }
 
     async function generatePlan() {
       const city = document.getElementById('city').value;
-      const days = document.querySelector('#days-group .chip.selected').dataset.val;
+      const daysEl = document.querySelector('#days-group .chip.selected');
+      const days = daysEl.dataset.val;
+      const daysLabel = daysEl.innerText;
       const comp = document.querySelector('#comp-group .chip.selected').dataset.val;
       const budget = document.getElementById('budget').value.trim();
 
@@ -498,11 +968,14 @@
 
       const btn = document.getElementById('btn-go');
       const loader = document.getElementById('loader');
+      const resultCard = document.getElementById('result-card');
       const resultBox = document.getElementById('result');
+      const cityInfo = CITY_PLACES[city] || CITY_PLACES.Samarkand;
 
+      applyCityTheme(city);
       btn.disabled = true;
       loader.style.display = 'block';
-      resultBox.style.display = 'none';
+      resultCard.style.display = 'none';
 
       try {
         const res = await fetch('/api/plan', {
@@ -511,17 +984,22 @@
           body: JSON.stringify({ lang: currentLang, city, days, budget, comp })
         });
         const data = await res.json();
+        document.getElementById('result-meta').innerText = `${cityInfo.title} • ${daysLabel}`;
         resultBox.innerText = data.plan || data.error;
-        resultBox.style.display = 'block';
+        resultCard.style.display = 'block';
         renderMap(city);
       } catch (err) {
+        document.getElementById('result-meta').innerText = cityInfo.title;
         resultBox.innerText = "Server error. Please try again.";
-        resultBox.style.display = 'block';
+        resultCard.style.display = 'block';
       } finally {
         btn.disabled = false;
         loader.style.display = 'none';
       }
     }
+
+    applyCityTheme(document.getElementById('city').value);
+    updateBudgetChart();
   </script>
 </body>
 </html>
